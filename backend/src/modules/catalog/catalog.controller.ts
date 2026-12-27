@@ -43,6 +43,30 @@ export async function createDepartment(req: Request, res: Response, next: NextFu
   }
 }
 
+export async function createWorkGroup(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await catalogService.createWorkGroup(req.user!.ma_nguoi_dung, req.body), 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createWorkType(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await catalogService.createWorkType(req.user!.ma_nguoi_dung, req.body), 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteWorkType(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await catalogService.deleteWorkType(req.user!.ma_nguoi_dung, String(req.params.id)));
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateConfig(req: Request, res: Response, next: NextFunction) {
   try {
     const code = String(req.params.code);

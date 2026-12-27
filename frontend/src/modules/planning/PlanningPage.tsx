@@ -85,7 +85,7 @@ export function PlanningPage() {
       setTasks(res.tasks);
       setGroups(res.workGroups);
       if (res.projects[0]) setMaDuAn((p) => p || res.projects[0].ma_du_an);
-      const firstType = res.workGroups[0]?.loai_cong_viecs[0]?.ma_loai;
+      const firstType = res.workGroups.flatMap((g) => g.loai_cong_viecs)[0]?.ma_loai;
       if (firstType) setMaLoai((p) => p || firstType);
     } catch (err) {
       pushToast(extractApiErrorMessage(err), 'error');

@@ -48,8 +48,9 @@ export function CreateRequestModal(p: CreateRequestModalProps) {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Loại công việc</label>
-            <select value={p.maLoai} onChange={(e) => p.setMaLoai(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Loại công việc *</label>
+            <select required value={p.maLoai} onChange={(e) => p.setMaLoai(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+              {p.allTypes.length === 0 && <option value="">-- Chưa có danh mục loại công việc --</option>}
               {p.allTypes.map((t) => <option key={t.ma_loai} value={t.ma_loai}>{t.ten_loai}</option>)}
             </select>
           </div>

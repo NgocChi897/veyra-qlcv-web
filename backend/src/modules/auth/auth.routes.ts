@@ -14,6 +14,7 @@ export const authRouter = Router();
 
 authRouter.post('/register', validateBody(registerSchema), ctrl.register);
 authRouter.post('/login', validateBody(loginSchema), ctrl.login);
+authRouter.post('/refresh', ctrl.refresh);
 authRouter.post('/logout', ctrl.logout);
 authRouter.post('/forgot-password', validateBody(forgotPasswordSchema), ctrl.forgotPassword);
 authRouter.post('/reset-password', validateBody(resetPasswordSchema), ctrl.resetPassword);

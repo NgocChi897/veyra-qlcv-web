@@ -3,6 +3,8 @@ import {
   ACCESS_TOKEN_KEY,
   ApiSuccessResponse,
   apiClient,
+  REFRESH_TOKEN_KEY,
+  SESSION_EXPIRED_EVENT,
   USER_STORAGE_KEY
 } from '../lib/apiClient';
 import {
@@ -106,12 +108,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [token, refreshProfile]);
 
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setToken(null);
+      setUser(null);
+      setLoading(false);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, []);
+
   const login = async (email: string, matKhau: string) => {
     const res = await apiClient.post<
-      ApiSuccessResponse<{ accessToken: string; user: UserProfile }>
+      ApiSuccessResponse<{ accessToken: string; refreshToken?: string; user: UserProfile }>
     >('/auth/login', { email, mat_khau: matKhau });
-    const { accessToken, user: loggedUser } = res.data.data;
+    const { accessToken, refreshToken, user: loggedUser } = res.data.data;
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    if (refreshToken) {
+      localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    }
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(loggedUser));
     setToken(accessToken);
     setUser(loggedUser);
@@ -128,11 +143,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      await apiClient.post('/auth/logout');
+      const storedRefresh = localStorage.getItem(REFRESH_TOKEN_KEY);
+      await apiClient.post('/auth/logout', storedRefresh ? { refreshToken: storedRefresh } : {});
     } catch {
       // ignore network error during logout
     }
     localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
     setToken(null);
     setUser(null);

@@ -73,7 +73,9 @@ export interface WorkGroupItem {
   ten_nhom: string;
   loai_cong_viecs: Array<{
     ma_loai: string;
+    ma_nhom?: string;
     ten_loai: string;
+    dinh_muc_gio_chuan?: number;
     sla_gio_mac_dinh?: number;
   }>;
 }

@@ -96,7 +96,56 @@ export async function listDepartmentsAndWorkTypes() {
     prisma.loaiCongViec.findMany({ where: { deleted_at: null }, orderBy: { ma_loai: 'asc' } }),
     prisma.cauHinhHeThong.findMany({ orderBy: { ma_cau_hinh: 'asc' } })
   ]);
-  return { phongBans, nhomCongViecs, loaiCongViecs, cauHinhs };
+  const workGroups = nhomCongViecs.map((g) => ({
+    ...g,
+    loai_cong_viecs: loaiCongViecs.filter((t) => t.ma_nhom === g.ma_nhom)
+  }));
+  return { phongBans, nhomCongViecs, loaiCongViecs, workGroups, cauHinhs };
+}
+
+export async function createWorkGroup(adminId: string, input: { ma_nhom: string; ten_nhom: string }) {
+  const existed = await prisma.nhomCongViec.findUnique({ where: { ma_nhom: input.ma_nhom } });
+  if (existed) throw new AppError('Mã nhóm công việc đã tồn tại.', 409, 'GROUP_EXISTS');
+  const created = await prisma.nhomCongViec.create({ data: input });
+  await writeAuditLog({
+    ma_nguoi_dung: adminId,
+    vai_tro: 'ADMIN',
+    hanh_dong: 'Thêm nhóm công việc (UC06)',
+    bang_tac_dong: 'nhom_cong_viec',
+    ma_ban_ghi: created.ma_nhom
+  });
+  return created;
+}
+
+export async function createWorkType(
+  adminId: string,
+  input: { ma_loai: string; ma_nhom: string; ten_loai: string; dinh_muc_gio_chuan: number }
+) {
+  const existed = await prisma.loaiCongViec.findUnique({ where: { ma_loai: input.ma_loai } });
+  if (existed) throw new AppError('Mã loại công việc đã tồn tại.', 409, 'TYPE_EXISTS');
+  const created = await prisma.loaiCongViec.create({ data: input });
+  await writeAuditLog({
+    ma_nguoi_dung: adminId,
+    vai_tro: 'ADMIN',
+    hanh_dong: 'Thêm loại công việc (UC06)',
+    bang_tac_dong: 'loai_cong_viec',
+    ma_ban_ghi: created.ma_loai
+  });
+  return created;
+}
+
+export async function deleteWorkType(adminId: string, ma_loai: string) {
+  const target = await prisma.loaiCongViec.findFirst({ where: { ma_loai, deleted_at: null } });
+  if (!target) throw new AppError('Không tìm thấy loại công việc.', 404, 'TYPE_NOT_FOUND');
+  await prisma.loaiCongViec.update({ where: { ma_loai }, data: { deleted_at: new Date() } });
+  await writeAuditLog({
+    ma_nguoi_dung: adminId,
+    vai_tro: 'ADMIN',
+    hanh_dong: 'Xóa loại công việc (UC06)',
+    bang_tac_dong: 'loai_cong_viec',
+    ma_ban_ghi: ma_loai
+  });
+  return { deleted: ma_loai };
 }
 
 export async function createDepartment(adminId: string, input: { ma_phong_ban: string; ten_phong_ban: string; ma_phong_ban_cha?: string | null }) {

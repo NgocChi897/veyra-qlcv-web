@@ -6,13 +6,15 @@ import type {
   ScheduleItem,
   SystemConfigItem,
   UserProfile,
-  VaiTroHeThong
+  VaiTroHeThong,
+  WorkGroupItem
 } from '../../types/qlcv';
 
 export const adminApi = {
   async fetchAll(): Promise<{
     users: UserProfile[];
     departments: DepartmentItem[];
+    workGroups: WorkGroupItem[];
     configs: SystemConfigItem[];
     schedules: ScheduleItem[];
     logs: AuditLogItem[];
@@ -25,6 +27,7 @@ export const adminApi = {
           cauHinhs?: SystemConfigItem[];
           departments?: DepartmentItem[];
           configs?: SystemConfigItem[];
+          workGroups?: WorkGroupItem[];
         }>
       >('/catalog/metadata'),
       apiClient.get<ApiSuccessResponse<ScheduleItem[]>>('/catalog/schedules'),
@@ -33,6 +36,7 @@ export const adminApi = {
     return {
       users: uRes.data.data,
       departments: mRes.data.data.phongBans ?? mRes.data.data.departments ?? [],
+      workGroups: mRes.data.data.workGroups ?? [],
       configs: mRes.data.data.cauHinhs ?? mRes.data.data.configs ?? [],
       schedules: sRes.data.data,
       logs: lRes.data.data
@@ -84,5 +88,22 @@ export const adminApi = {
 
   async updateConfig(code: string, giaTri: string): Promise<void> {
     await apiClient.patch(`/catalog/configs/${code}`, { gia_tri: giaTri });
+  },
+
+  async createWorkGroup(payload: { ma_nhom: string; ten_nhom: string }): Promise<void> {
+    await apiClient.post('/catalog/work-groups', payload);
+  },
+
+  async createWorkType(payload: {
+    ma_loai: string;
+    ma_nhom: string;
+    ten_loai: string;
+    dinh_muc_gio_chuan: number;
+  }): Promise<void> {
+    await apiClient.post('/catalog/work-types', payload);
+  },
+
+  async deleteWorkType(maLoai: string): Promise<void> {
+    await apiClient.delete(`/catalog/work-types/${maLoai}`);
   }
 };

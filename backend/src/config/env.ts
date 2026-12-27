@@ -16,7 +16,7 @@ const envSchema = z.object({
     .string()
     .min(16, 'JWT_REFRESH_SECRET phải tối thiểu 16 ký tự')
     .default('dev-only-refresh-secret-key-min-32-chars'),
-  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('8h'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   SMTP_HOST: z.string().optional().default(''),
   SMTP_PORT: z.coerce.number().int().positive().default(587),

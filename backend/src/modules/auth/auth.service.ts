@@ -97,6 +97,46 @@ export async function loginUser(input: { email: string; mat_khau: string }, ip?:
   };
 }
 
+export async function refreshAccessToken(rawRefreshToken: string | undefined) {
+  if (!rawRefreshToken) {
+    throw new AppError('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.', 401, 'REFRESH_TOKEN_MISSING');
+  }
+  const session = await prisma.phienDangNhap.findFirst({
+    where: {
+      refresh_token_hash: hashToken(rawRefreshToken),
+      han_su_dung: { gt: new Date() }
+    },
+    include: {
+      nguoi_dung: {
+        select: {
+          ma_nguoi_dung: true,
+          ho_ten: true,
+          email: true,
+          vai_tro_he_thong: true,
+          ma_phong_ban: true,
+          trang_thai: true,
+          deleted_at: true
+        }
+      }
+    }
+  });
+  if (!session || session.nguoi_dung.deleted_at || session.nguoi_dung.trang_thai !== TrangThaiTaiKhoan.HOAT_DONG) {
+    throw new AppError('Phiên làm việc đã hết hạn hoặc tài khoản bị khóa.', 401, 'REFRESH_TOKEN_INVALID');
+  }
+
+  const accessToken = signAccessToken(session.nguoi_dung.ma_nguoi_dung);
+  return {
+    accessToken,
+    user: {
+      ma_nguoi_dung: session.nguoi_dung.ma_nguoi_dung,
+      ho_ten: session.nguoi_dung.ho_ten,
+      email: session.nguoi_dung.email,
+      vai_tro_he_thong: session.nguoi_dung.vai_tro_he_thong,
+      ma_phong_ban: session.nguoi_dung.ma_phong_ban
+    }
+  };
+}
+
 export async function logoutUser(rawRefreshToken: string | undefined) {
   if (!rawRefreshToken) return;
   await prisma.phienDangNhap.deleteMany({

@@ -15,14 +15,27 @@ export const requestsApi = {
   }> {
     const [reqRes, metaRes, projRes] = await Promise.all([
       apiClient.get<ApiSuccessResponse<RequestItem[]>>('/requests'),
-      apiClient.get<ApiSuccessResponse<{ workGroups: WorkGroupItem[] }>>('/catalog/metadata'),
+      apiClient.get<
+        ApiSuccessResponse<{
+          workGroups?: WorkGroupItem[];
+          nhomCongViecs?: Array<{ ma_nhom: string; ten_nhom: string }>;
+          loaiCongViecs?: WorkGroupItem['loai_cong_viecs'];
+        }>
+      >('/catalog/metadata'),
       apiClient
         .get<ApiSuccessResponse<ProjectItem[]>>('/planning/projects')
         .catch(() => ({ data: { data: [] as ProjectItem[] } }))
     ]);
+    const meta = metaRes.data.data;
+    const workGroups =
+      meta.workGroups ??
+      (meta.nhomCongViecs ?? []).map((g) => ({
+        ...g,
+        loai_cong_viecs: (meta.loaiCongViecs ?? []).filter((t) => t.ma_nhom === g.ma_nhom)
+      }));
     return {
       requests: reqRes.data.data,
-      workGroups: metaRes.data.data.workGroups ?? [],
+      workGroups,
       projects: projRes.data.data
     };
   },

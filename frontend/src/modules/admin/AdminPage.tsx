@@ -12,6 +12,8 @@ import {
   Settings,
   Shield,
   ShieldCheck,
+  Tag,
+  Trash2,
   Unlock,
   Users
 } from 'lucide-react';
@@ -26,7 +28,8 @@ import type {
   ScheduleItem,
   SystemConfigItem,
   UserProfile,
-  VaiTroHeThong
+  VaiTroHeThong,
+  WorkGroupItem
 } from '../../types/qlcv';
 import { adminApi } from './admin.api';
 import { AdminAddUserModal, AdminSchedulesTab } from './components/AdminTabs';
@@ -115,6 +118,13 @@ export function AdminPage() {
 
   const [newDeptCode, setNewDeptCode] = useState('');
   const [newDeptName, setNewDeptName] = useState('');
+  const [workGroups, setWorkGroups] = useState<WorkGroupItem[]>([]);
+  const [newGroupCode, setNewGroupCode] = useState('');
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newTypeCode, setNewTypeCode] = useState('');
+  const [newTypeGroup, setNewTypeGroup] = useState('');
+  const [newTypeName, setNewTypeName] = useState('');
+  const [newTypeSla, setNewTypeSla] = useState(24);
   const [editingCfgCode, setEditingCfgCode] = useState<string | null>(null);
   const [editingCfgVal, setEditingCfgVal] = useState('');
 
@@ -146,6 +156,8 @@ export function AdminPage() {
       }
       setDepts(res.departments);
       if (res.departments[0]) setNewDept((p) => p || res.departments[0].ma_phong_ban);
+      setWorkGroups(res.workGroups);
+      if (res.workGroups[0]) setNewTypeGroup((p) => p || res.workGroups[0].ma_nhom);
       setConfigs(res.configs);
       setSchedules(res.schedules);
       setLogs(res.logs);
@@ -515,6 +527,109 @@ export function AdminPage() {
                     );
                   })}
               </ul>
+            </div>
+          </div>
+
+          <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm space-y-4">
+            <h3 className="font-extrabold text-sm text-[#0C2B64] flex items-center gap-2">
+              <Tag className="w-4 h-4 text-[#0B3B8C]" />
+              <span>Danh mục Nhóm & Loại công việc (SLA chuẩn)</span>
+            </h3>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    await adminApi.createWorkGroup({
+                      ma_nhom: newGroupCode.trim().toUpperCase(),
+                      ten_nhom: newGroupName.trim()
+                    });
+                    pushToast('Đã thêm nhóm công việc mới', 'success');
+                    setNewGroupCode('');
+                    setNewGroupName('');
+                    void loadAll();
+                  } catch (err) {
+                    pushToast(extractApiErrorMessage(err), 'error');
+                  }
+                }}
+                className="flex flex-wrap gap-2 text-xs items-center bg-slate-50/70 p-3 rounded-xl border border-slate-100"
+              >
+                <input required minLength={2} value={newGroupCode} onChange={(e) => setNewGroupCode(e.target.value)} placeholder="Mã nhóm (VD: NCV-DA)" className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold" />
+                <input required minLength={2} value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="Tên nhóm công việc..." className="flex-1 min-w-[140px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5" />
+                <button type="submit" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B3B8C] hover:bg-[#0C2B64] text-white font-bold">
+                  <Plus className="w-3.5 h-3.5" /> Thêm nhóm
+                </button>
+              </form>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    await adminApi.createWorkType({
+                      ma_loai: newTypeCode.trim().toUpperCase(),
+                      ma_nhom: newTypeGroup,
+                      ten_loai: newTypeName.trim(),
+                      dinh_muc_gio_chuan: Number(newTypeSla) || 24
+                    });
+                    pushToast('Đã thêm loại công việc mới', 'success');
+                    setNewTypeCode('');
+                    setNewTypeName('');
+                    void loadAll();
+                  } catch (err) {
+                    pushToast(extractApiErrorMessage(err), 'error');
+                  }
+                }}
+                className="flex flex-wrap gap-2 text-xs items-center bg-slate-50/70 p-3 rounded-xl border border-slate-100"
+              >
+                <input required minLength={2} value={newTypeCode} onChange={(e) => setNewTypeCode(e.target.value)} placeholder="Mã loại (VD: LCV-007)" className="w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold" />
+                <select required value={newTypeGroup} onChange={(e) => setNewTypeGroup(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium">
+                  {workGroups.map((g) => <option key={g.ma_nhom} value={g.ma_nhom}>{g.ten_nhom}</option>)}
+                </select>
+                <input required minLength={2} value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} placeholder="Tên loại công việc..." className="flex-1 min-w-[130px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5" />
+                <input type="number" min={1} max={2000} value={newTypeSla} onChange={(e) => setNewTypeSla(Number(e.target.value))} title="Định mức SLA (giờ)" className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center font-semibold" />
+                <button type="submit" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold">
+                  <Plus className="w-3.5 h-3.5" /> Thêm loại
+                </button>
+              </form>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {workGroups.map((g) => (
+                <div key={g.ma_nhom} className="rounded-xl border border-slate-200 p-3 bg-slate-50/40 space-y-2">
+                  <div className="font-bold text-xs text-[#0C2B64] flex items-center justify-between border-b border-slate-200 pb-1.5">
+                    <span>{g.ten_nhom}</span>
+                    <span className="text-[11px] font-mono text-slate-500">{g.ma_nhom}</span>
+                  </div>
+                  <ul className="space-y-1.5 text-xs">
+                    {g.loai_cong_viecs.length === 0 && <li className="text-slate-400 italic">Chưa có loại việc</li>}
+                    {g.loai_cong_viecs.map((t) => (
+                      <li key={t.ma_loai} className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-800 truncate">{t.ten_loai}</div>
+                          <div className="text-[10px] text-slate-500">{t.ma_loai} • SLA {t.dinh_muc_gio_chuan ?? 24}h</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(`Xóa loại công việc "${t.ten_loai}"?`)) return;
+                            try {
+                              await adminApi.deleteWorkType(t.ma_loai);
+                              pushToast('Đã xóa loại công việc', 'success');
+                              void loadAll();
+                            } catch (err) {
+                              pushToast(extractApiErrorMessage(err), 'error');
+                            }
+                          }}
+                          className="p-1 rounded text-red-500 hover:bg-red-50"
+                          title="Xóa loại công việc"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           </div>
         </div>

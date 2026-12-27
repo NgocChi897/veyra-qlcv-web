@@ -64,7 +64,7 @@ export function RequestsPage() {
       const res = await requestsApi.fetchAll();
       setRequests(res.requests);
       setGroups(res.workGroups);
-      const firstType = res.workGroups[0]?.loai_cong_viecs[0]?.ma_loai;
+      const firstType = res.workGroups.flatMap((g) => g.loai_cong_viecs)[0]?.ma_loai;
       if (firstType) setMaLoai((prev) => prev || firstType);
       setProjects(res.projects);
       if (res.projects[0]) setSelectedProjectId((prev) => prev || res.projects[0].ma_du_an);

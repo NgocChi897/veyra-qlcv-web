@@ -45,3 +45,15 @@ export const updateRoleLabelsSchema = z.object({
   THUC_THI: z.string().trim().min(2).max(50),
   NGUOI_YEU_CAU: z.string().trim().min(2).max(50)
 });
+
+export const createWorkGroupSchema = z.object({
+  ma_nhom: z.string().trim().min(2, 'Mã nhóm tối thiểu 2 ký tự').max(30).toUpperCase(),
+  ten_nhom: z.string().trim().min(2, 'Tên nhóm tối thiểu 2 ký tự').max(150)
+});
+
+export const createWorkTypeSchema = z.object({
+  ma_loai: z.string().trim().min(2, 'Mã loại tối thiểu 2 ký tự').max(30).toUpperCase(),
+  ma_nhom: z.string().trim().min(1, 'Vui lòng chọn nhóm công việc'),
+  ten_loai: z.string().trim().min(2, 'Tên loại công việc tối thiểu 2 ký tự').max(150),
+  dinh_muc_gio_chuan: z.coerce.number().positive().max(2000).default(24)
+});

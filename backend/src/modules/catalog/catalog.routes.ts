@@ -7,6 +7,8 @@ import {
   createDepartmentSchema,
   createScheduleSchema,
   createUserAdminSchema,
+  createWorkGroupSchema,
+  createWorkTypeSchema,
   updateConfigSchema,
   updateRoleLabelsSchema,
   updateUserRoleSchema
@@ -26,6 +28,9 @@ catalogRouter.get('/metadata', ctrl.getMetadata);
 catalogRouter.get('/role-labels', ctrl.getRoleLabels);
 catalogRouter.put('/role-labels', rbacGuard([VaiTroHeThong.ADMIN]), validateBody(updateRoleLabelsSchema), ctrl.updateRoleLabels);
 catalogRouter.post('/departments', rbacGuard([VaiTroHeThong.ADMIN]), validateBody(createDepartmentSchema), ctrl.createDepartment);
+catalogRouter.post('/work-groups', rbacGuard([VaiTroHeThong.ADMIN]), validateBody(createWorkGroupSchema), ctrl.createWorkGroup);
+catalogRouter.post('/work-types', rbacGuard([VaiTroHeThong.ADMIN]), validateBody(createWorkTypeSchema), ctrl.createWorkType);
+catalogRouter.delete('/work-types/:id', rbacGuard([VaiTroHeThong.ADMIN]), ctrl.deleteWorkType);
 catalogRouter.patch('/configs/:code', rbacGuard([VaiTroHeThong.ADMIN]), validateBody(updateConfigSchema), ctrl.updateConfig);
 
 // UC08 & UC-02.1: Lịch làm việc & Ngày nghỉ

@@ -52,8 +52,9 @@ export function CreateTaskModal(p: CreateTaskModalProps) {
 
         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Dự án</label>
-            <select value={p.maDuAn} onChange={(e) => p.setMaDuAn(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium">
+            <label className="block font-semibold text-slate-700 mb-1">Dự án *</label>
+            <select required value={p.maDuAn} onChange={(e) => p.setMaDuAn(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium">
+              {p.projects.length === 0 && <option value="">-- Vui lòng tạo Dự án trước --</option>}
               {p.projects.map((pr) => <option key={pr.ma_du_an} value={pr.ma_du_an}>{pr.ten_du_an}</option>)}
             </select>
           </div>
@@ -75,8 +76,9 @@ export function CreateTaskModal(p: CreateTaskModalProps) {
             </select>
           </div>
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Loại công việc</label>
-            <select value={p.maLoai} onChange={(e) => p.setMaLoai(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium">
+            <label className="block font-semibold text-slate-700 mb-1">Loại công việc *</label>
+            <select required value={p.maLoai} onChange={(e) => p.setMaLoai(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium">
+              {p.allTypes.length === 0 && <option value="">-- Chưa có danh mục loại công việc --</option>}
               {p.allTypes.map((t) => <option key={t.ma_loai} value={t.ma_loai}>{t.ten_loai}</option>)}
             </select>
           </div>

@@ -24,12 +24,15 @@ export function errorHandler(
   }
 
   if (err instanceof ZodError) {
+    const flattened = err.flatten();
+    const fieldMessages = Object.values(flattened.fieldErrors).flat().filter((m): m is string => Boolean(m));
+    const allMessages = [...flattened.formErrors, ...fieldMessages].filter(Boolean);
     return res.status(400).json({
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Dữ liệu đầu vào không hợp lệ.',
-        details: err.flatten().fieldErrors
+        message: allMessages.length > 0 ? allMessages.join(' • ') : 'Dữ liệu đầu vào không hợp lệ.',
+        details: flattened.fieldErrors
       }
     });
   }

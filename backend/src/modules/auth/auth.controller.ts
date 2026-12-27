@@ -21,7 +21,17 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000
     });
-    return sendSuccess(res, { accessToken: result.accessToken, user: result.user });
+    return sendSuccess(res, { accessToken: result.accessToken, refreshToken: result.refreshToken, user: result.user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function refresh(req: Request, res: Response, next: NextFunction) {
+  try {
+    const rawRefresh = (req.body?.refreshToken as string | undefined) || (req.cookies?.refreshToken as string | undefined);
+    const data = await authService.refreshAccessToken(rawRefresh);
+    return sendSuccess(res, data);
   } catch (err) {
     next(err);
   }
@@ -29,7 +39,8 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
 export async function logout(req: Request, res: Response, next: NextFunction) {
   try {
-    await authService.logoutUser(req.cookies?.refreshToken as string | undefined);
+    const rawRefresh = (req.body?.refreshToken as string | undefined) || (req.cookies?.refreshToken as string | undefined);
+    await authService.logoutUser(rawRefresh);
     res.clearCookie('refreshToken', {
       httpOnly: true,
       secure: env.NODE_ENV === 'production',
