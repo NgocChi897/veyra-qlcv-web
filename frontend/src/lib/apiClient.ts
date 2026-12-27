@@ -27,7 +27,7 @@ export interface ApiErrorResponse {
 export const apiClient = axios.create({
   baseURL,
   withCredentials: true,
-  timeout: 20000,
+  timeout: 65000,
   headers: {
     'Content-Type': 'application/json'
   }

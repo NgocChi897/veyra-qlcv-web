@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './app/AuthContext';
 import { SocketProvider } from './app/SocketContext';
 import { ToastProvider } from './app/ToastContext';
 import { AppShell } from './components/AppShell';
+import { ServerWarmupBanner } from './components/ServerWarmupBanner';
 
 const AdminPage = lazy(() =>
   import('./modules/admin/AdminPage').then((m) => ({ default: m.AdminPage }))
@@ -145,6 +146,7 @@ export function App() {
         <AuthProvider>
           <SocketProvider>
             <AppRoutes />
+            <ServerWarmupBanner />
           </SocketProvider>
         </AuthProvider>
       </ToastProvider>

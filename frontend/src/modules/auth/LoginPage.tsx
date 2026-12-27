@@ -242,7 +242,7 @@ export function LoginPage() {
               </button>
             </form>
 
-            {import.meta.env.DEV && (
+            {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN !== 'false') && (
               <div className="pt-3 border-t border-slate-100 space-y-2.5">
                 <div className="text-[11px] text-center text-[#0C2B64]/75 font-bold">
                   Hoặc đăng nhập nhanh (DEV/Demo • <code className="font-extrabold">Qlcv@2026</code>)

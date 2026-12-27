@@ -20,9 +20,13 @@ function extractToken(socket: Socket): string | null {
 }
 
 export function initSocket(httpServer: HttpServer): SocketIOServer {
+  const allowedOrigins = env.CLIENT_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: env.NODE_ENV === 'development' ? true : env.CLIENT_ORIGIN,
+      origin: env.NODE_ENV === 'development' ? true : allowedOrigins,
       credentials: true
     }
   });

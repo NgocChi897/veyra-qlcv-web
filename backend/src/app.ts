@@ -23,12 +23,17 @@ import { sendSuccess } from './utils/apiResponse';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
+
+  const allowedOrigins = env.CLIENT_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
 
   // 1. Bảo mật HTTP Headers & CORS Whitelist
   app.use(helmet());
   app.use(
     cors({
-      origin: env.NODE_ENV === 'development' ? true : env.CLIENT_ORIGIN,
+      origin: env.NODE_ENV === 'development' ? true : allowedOrigins,
       credentials: true
     })
   );
