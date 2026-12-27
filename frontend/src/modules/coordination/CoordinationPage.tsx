@@ -340,7 +340,7 @@ export function CoordinationPage() {
                         {i.trang_thai === 'MOI_GHI_NHAN' ? 'Mới ghi nhận' : 'Đang khắc phục'}
                       </td>
                       <td className="px-3 py-3 text-slate-600 whitespace-nowrap">
-                        {i.cong_viec?.deadline.slice(0, 10) ?? '—'}
+                        {i.cong_viec?.deadline?.slice(0, 10) ?? '—'}
                       </td>
                       <td
                         className="px-4 py-3 text-right whitespace-nowrap space-x-1.5"
@@ -439,7 +439,7 @@ export function CoordinationPage() {
             <tbody className="divide-y divide-slate-100">
               {closedPagination.pagedItems.map((c) => (
                 <tr key={c.ma_dieu_phoi}>
-                  <td className="px-4 py-2.5 text-slate-500">{c.ngay_ghi_nhan.slice(0, 10)}</td>
+                  <td className="px-4 py-2.5 text-slate-500">{c.ngay_ghi_nhan?.slice(0, 10) ?? '—'}</td>
                   <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
                     {c.cong_viec?.ten_cong_viec ?? c.ma_cong_viec}
                   </td>

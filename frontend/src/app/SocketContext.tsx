@@ -18,24 +18,24 @@ interface SocketContextValue {
 const SocketContext = createContext<SocketContextValue | null>(null);
 
 export function SocketProvider({ children }: { children: React.ReactNode }) {
-  const { token, user } = useAuth();
+  const { token, user, loading: authLoading } = useAuth();
   const { pushToast } = useToast();
   const [connected, setConnected] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [lastEventTick, setLastEventTick] = useState(0);
 
   const refreshNotifications = useCallback(async () => {
-    if (!token) return;
+    if (authLoading || !token || !user) return;
     try {
       const res = await apiClient.get<ApiSuccessResponse<NotificationItem[]>>('/notifications');
       setNotifications(res.data.data);
     } catch {
       // silent
     }
-  }, [token]);
+  }, [authLoading, token, user]);
 
   useEffect(() => {
-    if (!token || !user) {
+    if (authLoading || !token || !user) {
       setConnected(false);
       setNotifications([]);
       return;
@@ -67,7 +67,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     return () => {
       socket.disconnect();
     };
-  }, [token, user, refreshNotifications, pushToast]);
+  }, [authLoading, token, user, refreshNotifications, pushToast]);
 
   const markRead = async (id: string) => {
     await apiClient.patch(`/notifications/${id}/read`);

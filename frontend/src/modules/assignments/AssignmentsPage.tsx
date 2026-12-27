@@ -33,9 +33,12 @@ import type {
 } from '../../types/qlcv';
 
 interface AvailabilityInfo {
-  totalAvailableHours: number;
-  usedHours: number;
-  projectedLoadPct: number;
+  availableHours?: number;
+  existingOverlapHours?: number;
+  loadPercent?: number;
+  totalAvailableHours?: number;
+  usedHours?: number;
+  projectedLoadPct?: number;
   isOverloaded: boolean;
   hasLeaveConflict: boolean;
 }
@@ -184,8 +187,9 @@ export function AssignmentsPage() {
   };
 
   const selectedStaff = users.find((u) => u.ma_nguoi_dung === maNguoiDung);
-  const availTotal = avail?.totalAvailableHours ?? 160;
-  const usedHours = avail?.usedHours ?? 0;
+  const availTotal = avail?.availableHours ?? avail?.totalAvailableHours ?? 160;
+  const usedHours = avail?.existingOverlapHours ?? avail?.usedHours ?? 0;
+  const projectedLoadPct = avail?.loadPercent ?? avail?.projectedLoadPct ?? 0;
   const remainingHours = Math.max(0, availTotal - usedHours);
   const currentLoadPct = availTotal > 0 ? Math.min(100, Math.round((usedHours / availTotal) * 100)) : 0;
   const alertCount = (avail?.isOverloaded ? 1 : 0) + (avail?.hasLeaveConflict ? 1 : 0);
@@ -406,7 +410,7 @@ export function AssignmentsPage() {
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           {avail.isOverloaded
-                            ? `Quá tải ${avail.projectedLoadPct}%!`
+                            ? `Quá tải ${projectedLoadPct}%!`
                             : 'Trùng lịch nghỉ phép!'}
                         </span>
                       </div>
@@ -424,7 +428,7 @@ export function AssignmentsPage() {
                     <div className="rounded-xl bg-[#EEFCF4] border border-[#BCEFD2] p-2.5 text-[11px] text-center">
                       <div className="text-slate-500">Tải dự kiến</div>
                       <div className="text-sm font-extrabold text-[#15803D]">
-                        {avail?.projectedLoadPct ?? 0}% (An toàn)
+                        {projectedLoadPct}% (An toàn)
                       </div>
                     </div>
                   )}

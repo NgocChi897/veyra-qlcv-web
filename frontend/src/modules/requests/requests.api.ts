@@ -8,7 +8,7 @@ import type {
 } from '../../types/qlcv';
 
 export const requestsApi = {
-  async fetchAll(): Promise<{
+  async fetchAll(includeProjects = true): Promise<{
     requests: RequestItem[];
     workGroups: WorkGroupItem[];
     projects: ProjectItem[];
@@ -22,9 +22,11 @@ export const requestsApi = {
           loaiCongViecs?: WorkGroupItem['loai_cong_viecs'];
         }>
       >('/catalog/metadata'),
-      apiClient
-        .get<ApiSuccessResponse<ProjectItem[]>>('/planning/projects')
-        .catch(() => ({ data: { data: [] as ProjectItem[] } }))
+      includeProjects
+        ? apiClient
+            .get<ApiSuccessResponse<ProjectItem[]>>('/planning/projects')
+            .catch(() => ({ data: { data: [] as ProjectItem[] } }))
+        : Promise.resolve({ data: { data: [] as ProjectItem[] } })
     ]);
     const meta = metaRes.data.data;
     const workGroups =

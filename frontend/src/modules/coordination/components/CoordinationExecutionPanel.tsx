@@ -154,7 +154,7 @@ export function CoordinationExecutionPanel(p: CoordinationExecutionPanelProps) {
             </select>
             {selectedTask && (
               <div className="text-[11px] text-slate-500">
-                Hạn hiện tại: {selectedTask.deadline.slice(0, 10)} • Tiến độ:{' '}
+                Hạn hiện tại: {selectedTask.deadline?.slice(0, 10) ?? '—'} • Tiến độ:{' '}
                 {selectedTask.phan_tram_hoan_thanh}%
               </div>
             )}

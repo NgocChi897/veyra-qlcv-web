@@ -61,7 +61,7 @@ export function RequestsPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const res = await requestsApi.fetchAll();
+      const res = await requestsApi.fetchAll(isManagerOrAdmin);
       setRequests(res.requests);
       setGroups(res.workGroups);
       const firstType = res.workGroups.flatMap((g) => g.loai_cong_viecs)[0]?.ma_loai;
@@ -71,7 +71,7 @@ export function RequestsPage() {
     } catch (err) {
       pushToast(extractApiErrorMessage(err), 'error');
     }
-  }, [pushToast]);
+  }, [isManagerOrAdmin, pushToast]);
 
   useEffect(() => {
     void loadData();

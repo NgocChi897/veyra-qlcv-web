@@ -30,6 +30,9 @@ export async function sendMailAdapter(payload: SendMailPayload): Promise<SendMai
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
       secure: env.SMTP_PORT === 465,
+      connectionTimeout: 3500,
+      greetingTimeout: 3500,
+      socketTimeout: 4000,
       auth: {
         user: env.SMTP_USER,
         pass: env.SMTP_PASS

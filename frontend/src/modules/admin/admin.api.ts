@@ -28,16 +28,25 @@ export const adminApi = {
           departments?: DepartmentItem[];
           configs?: SystemConfigItem[];
           workGroups?: WorkGroupItem[];
+          nhomCongViecs?: Array<{ ma_nhom: string; ten_nhom: string }>;
+          loaiCongViecs?: WorkGroupItem['loai_cong_viecs'];
         }>
       >('/catalog/metadata'),
       apiClient.get<ApiSuccessResponse<ScheduleItem[]>>('/catalog/schedules'),
       apiClient.get<ApiSuccessResponse<AuditLogItem[]>>('/reports/audit-logs')
     ]);
+    const meta = mRes.data.data;
+    const workGroups =
+      meta.workGroups ??
+      (meta.nhomCongViecs ?? []).map((g) => ({
+        ...g,
+        loai_cong_viecs: (meta.loaiCongViecs ?? []).filter((t) => t.ma_nhom === g.ma_nhom)
+      }));
     return {
       users: uRes.data.data,
-      departments: mRes.data.data.phongBans ?? mRes.data.data.departments ?? [],
-      workGroups: mRes.data.data.workGroups ?? [],
-      configs: mRes.data.data.cauHinhs ?? mRes.data.data.configs ?? [],
+      departments: meta.phongBans ?? meta.departments ?? [],
+      workGroups,
+      configs: meta.cauHinhs ?? meta.configs ?? [],
       schedules: sRes.data.data,
       logs: lRes.data.data
     };

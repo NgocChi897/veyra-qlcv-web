@@ -34,11 +34,16 @@ export async function dispatchNotification(input: DispatchNotificationInput) {
       select: { email: true, ho_ten: true }
     });
     if (user?.email) {
-      await sendMailAdapter({
+      const mailPayload = {
         to: user.email,
         subject: `[QLCV] ${input.tieuDe}`,
         text: `${input.noiDung}${input.duongDanDich ? `\nXem chi tiết: ${input.duongDanDich}` : ''}`
-      });
+      };
+      if (process.env.NODE_ENV === 'test') {
+        await sendMailAdapter(mailPayload);
+      } else {
+        void sendMailAdapter(mailPayload).catch(() => {});
+      }
     }
   }
 

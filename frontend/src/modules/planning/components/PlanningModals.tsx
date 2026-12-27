@@ -38,7 +38,7 @@ export function CreateTaskModal(p: CreateTaskModalProps) {
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
       <form
         onSubmit={p.onSubmit}
-        className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-blue-100 overflow-hidden"
+        className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-blue-100"
       >
         <div className="px-6 py-4 bg-gradient-to-r from-[#1658D8] to-[#0E43B3] text-white flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-base">
