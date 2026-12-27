@@ -76,5 +76,13 @@ export const adminApi = {
   async updateRoleLabels(labels: RoleLabelsMap): Promise<RoleLabelsMap> {
     const res = await apiClient.put<ApiSuccessResponse<RoleLabelsMap>>('/catalog/role-labels', labels);
     return res.data.data;
+  },
+
+  async createDepartment(payload: { ma_phong_ban: string; ten_phong_ban: string }): Promise<void> {
+    await apiClient.post('/catalog/departments', payload);
+  },
+
+  async updateConfig(code: string, giaTri: string): Promise<void> {
+    await apiClient.patch(`/catalog/configs/${code}`, { gia_tri: giaTri });
   }
 };

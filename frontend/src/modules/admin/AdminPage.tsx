@@ -113,6 +113,11 @@ export function AdminPage() {
   const [draftRoleLabels, setDraftRoleLabels] = useState<RoleLabelsMap>(roleLabels);
   const [savingRoleLabels, setSavingRoleLabels] = useState(false);
 
+  const [newDeptCode, setNewDeptCode] = useState('');
+  const [newDeptName, setNewDeptName] = useState('');
+  const [editingCfgCode, setEditingCfgCode] = useState<string | null>(null);
+  const [editingCfgVal, setEditingCfgVal] = useState('');
+
   useEffect(() => {
     setDraftRoleLabels(roleLabels);
   }, [roleLabels]);
@@ -404,13 +409,112 @@ export function AdminPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm">
-              <h3 className="font-extrabold text-sm text-[#0C2B64] mb-3 flex items-center gap-2"><Building2 className="w-4 h-4 text-[#0B3B8C]" /> Danh mục Phòng ban</h3>
+            <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm space-y-3">
+              <h3 className="font-extrabold text-sm text-[#0C2B64] flex items-center gap-2"><Building2 className="w-4 h-4 text-[#0B3B8C]" /> Danh mục Phòng ban</h3>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    await adminApi.createDepartment({
+                      ma_phong_ban: newDeptCode.trim().toUpperCase(),
+                      ten_phong_ban: newDeptName.trim()
+                    });
+                    pushToast('Đã thêm phòng ban mới', 'success');
+                    setNewDeptCode('');
+                    setNewDeptName('');
+                    void loadAll();
+                  } catch (err) {
+                    pushToast(extractApiErrorMessage(err), 'error');
+                  }
+                }}
+                className="flex gap-2 text-xs"
+              >
+                <input
+                  required
+                  minLength={2}
+                  value={newDeptCode}
+                  onChange={(e) => setNewDeptCode(e.target.value)}
+                  placeholder="Mã (VD: PB-KT)"
+                  className="w-28 rounded-xl border border-slate-200 px-2.5 py-1.5 uppercase font-semibold"
+                />
+                <input
+                  required
+                  minLength={2}
+                  value={newDeptName}
+                  onChange={(e) => setNewDeptName(e.target.value)}
+                  placeholder="Tên phòng ban mới..."
+                  className="flex-1 rounded-xl border border-slate-200 px-2.5 py-1.5"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 rounded-xl bg-[#0B3B8C] hover:bg-[#0C2B64] text-white font-bold inline-flex items-center gap-1 shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Thêm
+                </button>
+              </form>
               <ul className="divide-y divide-slate-100 text-xs">{depts.map((d) => <li key={d.ma_phong_ban} className="py-2.5 flex justify-between"><span className="font-semibold text-[#0C2B64]">{d.ten_phong_ban}</span><span className="px-2 py-0.5 rounded bg-blue-50 text-[#0B3B8C] font-bold">{d.ma_phong_ban}</span></li>)}</ul>
             </div>
             <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm">
               <h3 className="font-extrabold text-sm text-[#0C2B64] mb-3 flex items-center gap-2"><Settings className="w-4 h-4 text-[#0B3B8C]" /> Tham số Hệ thống</h3>
-              <ul className="divide-y divide-slate-100 text-xs">{configs.filter((c) => !c.ma_cau_hinh.startsWith('ROLE_LABEL_')).map((c) => <li key={c.ma_cau_hinh} className="py-2.5 flex justify-between gap-4"><span className="font-semibold text-[#0C2B64]">{c.ten_tham_so || c.ma_cau_hinh}</span><span className="font-bold text-[#0B3B8C]">{c.gia_tri}</span></li>)}</ul>
+              <ul className="divide-y divide-slate-100 text-xs">
+                {configs
+                  .filter((c) => !c.ma_cau_hinh.startsWith('ROLE_LABEL_'))
+                  .map((c) => {
+                    const isEditing = editingCfgCode === c.ma_cau_hinh;
+                    return (
+                      <li key={c.ma_cau_hinh} className="py-2.5 flex items-center justify-between gap-3">
+                        <span className="font-semibold text-[#0C2B64]">{c.ten_tham_so || c.ma_cau_hinh}</span>
+                        {isEditing ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              value={editingCfgVal}
+                              onChange={(e) => setEditingCfgVal(e.target.value)}
+                              className="w-24 rounded-lg border border-blue-300 px-2 py-1 text-xs font-bold text-[#0B3B8C]"
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await adminApi.updateConfig(c.ma_cau_hinh, editingCfgVal);
+                                  pushToast('Đã cập nhật tham số hệ thống', 'success');
+                                  setEditingCfgCode(null);
+                                  void loadAll();
+                                } catch (err) {
+                                  pushToast(extractApiErrorMessage(err), 'error');
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-[#16A34A] text-white font-bold"
+                            >
+                              Lưu
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCfgCode(null)}
+                              className="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold"
+                            >
+                              Hủy
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-[#0B3B8C]">{c.gia_tri}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCfgCode(c.ma_cau_hinh);
+                                setEditingCfgVal(c.gia_tri);
+                              }}
+                              className="p-1 rounded-lg bg-blue-50 text-[#1D7AFC] hover:bg-blue-100"
+                              title="Sửa tham số"
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+              </ul>
             </div>
           </div>
         </div>

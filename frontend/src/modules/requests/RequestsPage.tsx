@@ -11,7 +11,8 @@ import {
   List,
   Plus,
   RotateCcw,
-  Search
+  Search,
+  Trash2
 } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
 import { useSocket } from '../../app/SocketContext';
@@ -99,6 +100,17 @@ export function RequestsPage() {
       setNoiDung('');
       setTaiLieuUrl('');
       setShowCreate(false);
+      void loadData();
+    } catch (err) {
+      pushToast(extractApiErrorMessage(err), 'error');
+    }
+  };
+
+  const handleCancelRequest = async (maYeuCau: string) => {
+    if (!window.confirm(`Xác nhận hủy phiếu yêu cầu ${maYeuCau}?`)) return;
+    try {
+      await requestsApi.cancelRequest(maYeuCau);
+      pushToast(`Đã hủy phiếu yêu cầu ${maYeuCau}`, 'info');
       void loadData();
     } catch (err) {
       pushToast(extractApiErrorMessage(err), 'error');
@@ -246,7 +258,10 @@ export function RequestsPage() {
                     <td className="px-4 py-3.5"><RequestStatusBadge status={r.trang_thai} /></td>
                     <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap">{r.ngay_tao.slice(0, 16).replace('T', ' ')}</td>
                     <td className="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
-                      <button type="button" onClick={() => setDetailTarget(r)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 inline-flex"><Eye className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => setDetailTarget(r)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 inline-flex" title="Xem chi tiết"><Eye className="w-4 h-4" /></button>
+                      {r.trang_thai === 'CHO_TIEP_NHAN' && (isManagerOrAdmin || r.ma_nguoi_tao === user?.ma_nguoi_dung) && (
+                        <button type="button" onClick={() => void handleCancelRequest(r.ma_yeu_cau)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-600 inline-flex" title="Hủy phiếu yêu cầu"><Trash2 className="w-4 h-4" /></button>
+                      )}
                       {isManagerOrAdmin && r.trang_thai === 'CHO_TIEP_NHAN' && (
                         <button type="button" onClick={() => setIntakeTarget(r)} className="px-3 py-1.5 rounded-lg bg-[#1D7AFC] text-white font-semibold">Thẩm định</button>
                       )}

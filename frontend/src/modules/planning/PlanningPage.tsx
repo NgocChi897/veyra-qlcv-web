@@ -14,6 +14,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Trash2,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';
@@ -22,7 +23,7 @@ import { useToast } from '../../app/ToastContext';
 import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { PriorityBadge, TaskStatusBadge } from '../../components/StatusBadge';
 import { TaskCommentsModal } from '../../components/TaskCommentsModal';
-import { extractApiErrorMessage } from '../../lib/apiClient';
+import { apiClient, extractApiErrorMessage } from '../../lib/apiClient';
 import type { CapDoCongViec, MucDoUuTien, ProjectItem, TaskItem, WorkGroupItem } from '../../types/qlcv';
 import { PlanningGantt } from './components/PlanningGantt';
 import { CreateDepModal, CreateProjectModal, CreateTaskModal } from './components/PlanningModals';
@@ -135,6 +136,17 @@ export function PlanningPage() {
       setTenCongViec('');
       setMoTaTask('');
       setShowTaskModal(false);
+      void loadData();
+    } catch (err) {
+      pushToast(extractApiErrorMessage(err), 'error');
+    }
+  };
+
+  const handleDeleteTask = async (maCongViec: string, tenCongViec: string) => {
+    if (!window.confirm(`Xác nhận xóa công việc "${tenCongViec}" (${maCongViec})?`)) return;
+    try {
+      await apiClient.delete(`/planning/tasks/${maCongViec}`);
+      pushToast(`Đã xóa công việc ${maCongViec}`, 'info');
       void loadData();
     } catch (err) {
       pushToast(extractApiErrorMessage(err), 'error');
@@ -303,9 +315,12 @@ export function PlanningPage() {
                     <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{t.ngay_bat_dau_kh.slice(0, 10)} → {t.deadline.slice(0, 10)}</td>
                     <td className="px-3 py-3"><TaskStatusBadge status={t.trang_thai} /></td>
                     <td className="px-3 py-3 text-right font-bold text-[#1D7AFC]">{t.phan_tram_hoan_thanh}%</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                       <button type="button" onClick={() => setCommentTask(t)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 font-semibold">
                         <MessageSquare className="w-3.5 h-3.5" /> Thảo luận
+                      </button>
+                      <button type="button" onClick={() => void handleDeleteTask(t.ma_cong_viec, t.ten_cong_viec)} className="inline-flex items-center p-1.5 rounded-lg hover:bg-red-50 text-red-600" title="Xóa công việc">
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>

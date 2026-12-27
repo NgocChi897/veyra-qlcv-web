@@ -16,7 +16,9 @@ export const requestsApi = {
     const [reqRes, metaRes, projRes] = await Promise.all([
       apiClient.get<ApiSuccessResponse<RequestItem[]>>('/requests'),
       apiClient.get<ApiSuccessResponse<{ workGroups: WorkGroupItem[] }>>('/catalog/metadata'),
-      apiClient.get<ApiSuccessResponse<ProjectItem[]>>('/planning/projects')
+      apiClient
+        .get<ApiSuccessResponse<ProjectItem[]>>('/planning/projects')
+        .catch(() => ({ data: { data: [] as ProjectItem[] } }))
     ]);
     return {
       requests: reqRes.data.data,
@@ -58,5 +60,16 @@ export const requestsApi = {
     }
   ): Promise<void> {
     await apiClient.post(`/requests/${maYeuCau}/intake`, payload);
+  },
+
+  async updateRequest(
+    maYeuCau: string,
+    payload: { tieu_de?: string; noi_dung?: string; muc_do_uu_tien?: MucDoUuTien }
+  ): Promise<void> {
+    await apiClient.patch(`/requests/${maYeuCau}`, payload);
+  },
+
+  async cancelRequest(maYeuCau: string): Promise<void> {
+    await apiClient.delete(`/requests/${maYeuCau}`);
   }
 };
