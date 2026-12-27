@@ -33,3 +33,6 @@ trackingRouter.post(
 trackingRouter.post('/issues', rbacGuard(INTERNAL_ROLES), idempotencyGuard, validateBody(reportIssueSchema), ctrl.reportIssue);
 trackingRouter.get('/comments/:maCongViec', rbacGuard(INTERNAL_ROLES), ctrl.getComments);
 trackingRouter.post('/comments', rbacGuard(INTERNAL_ROLES), validateBody(createCommentSchema), ctrl.postComment);
+trackingRouter.delete('/comments/:id', rbacGuard(INTERNAL_ROLES), ctrl.removeComment);
+trackingRouter.patch('/comments/:id/pin', rbacGuard(INTERNAL_ROLES), ctrl.pinComment);
+trackingRouter.patch('/comments/:id/ack', rbacGuard(INTERNAL_ROLES), ctrl.ackComment);

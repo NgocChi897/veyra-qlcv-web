@@ -26,6 +26,7 @@ export const reportIssueSchema = z.object({
 export const createCommentSchema = z
   .object({
     ma_cong_viec: z.string().trim().min(1),
+    ma_binh_luan_cha: z.string().trim().max(40).optional().nullable(),
     noi_dung: z.string().trim().max(2000).optional().default(''),
     tep_dinh_kem_url: z.string().trim().max(500).optional().nullable(),
     ten_tep: z.string().trim().max(255).optional().nullable(),

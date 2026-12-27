@@ -46,12 +46,16 @@ describe('Part 5 — Realtime, Upload Adapter, Mail Adapter & SLA Cron', () => {
 
     expect(uploadRes.status).toBe(201);
     const uploadData = (uploadRes.body as { data: { url: string; storageProvider: string } }).data;
-    expect(uploadData.storageProvider).toBe('LOCAL');
-    expect(uploadData.url).toMatch(/^\/uploads\//);
-
-    const diskPath = path.join(LOCAL_UPLOADS_DIR, path.basename(uploadData.url));
-    expect(fs.existsSync(diskPath)).toBe(true);
-    createdFiles.push(diskPath);
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      expect(uploadData.storageProvider).toBe('SUPABASE');
+      expect(uploadData.url).toMatch(/^https:\/\//);
+    } else {
+      expect(uploadData.storageProvider).toBe('LOCAL');
+      expect(uploadData.url).toMatch(/^\/uploads\//);
+      const diskPath = path.join(LOCAL_UPLOADS_DIR, path.basename(uploadData.url));
+      expect(fs.existsSync(diskPath)).toBe(true);
+      createdFiles.push(diskPath);
+    }
 
     const notifRes = await request(app)
       .get('/api/v1/notifications')

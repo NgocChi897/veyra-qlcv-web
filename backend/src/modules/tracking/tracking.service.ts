@@ -377,6 +377,7 @@ export async function addTaskComment(
   actor: { ma_nguoi_dung: string; vai_tro_he_thong: VaiTroHeThong },
   input: {
     ma_cong_viec: string;
+    ma_binh_luan_cha?: string | null;
     noi_dung?: string;
     tep_dinh_kem_url?: string | null;
     ten_tep?: string | null;
@@ -388,10 +389,19 @@ export async function addTaskComment(
     throw new AppError('Không tìm thấy công việc để bình luận.', 404, 'TASK_NOT_FOUND');
   }
 
+  let parentId: string | null = null;
+  if (input.ma_binh_luan_cha) {
+    const parent = await trackingRepository.findCommentById(input.ma_binh_luan_cha);
+    if (parent && parent.ma_cong_viec === input.ma_cong_viec) {
+      parentId = parent.ma_binh_luan;
+    }
+  }
+
   const comment = await trackingRepository.insertTaskComment({
     ma_binh_luan: genCode('BL'),
     ma_cong_viec: input.ma_cong_viec,
     ma_nguoi_dung: actor.ma_nguoi_dung,
+    ma_binh_luan_cha: parentId,
     noi_dung: input.noi_dung ?? '',
     tep_dinh_kem_url: input.tep_dinh_kem_url ?? null,
     ten_tep: input.ten_tep ?? null,
@@ -400,4 +410,63 @@ export async function addTaskComment(
 
   domainEvents.emitTaskComment(comment);
   return comment;
+}
+
+export async function deleteTaskComment(
+  actor: { ma_nguoi_dung: string; vai_tro_he_thong: VaiTroHeThong },
+  ma_binh_luan: string
+) {
+  const existing = await trackingRepository.findCommentById(ma_binh_luan);
+  if (!existing) {
+    throw new AppError('Không tìm thấy tin nhắn.', 404, 'COMMENT_NOT_FOUND');
+  }
+  if (existing.ma_nguoi_dung !== actor.ma_nguoi_dung && actor.vai_tro_he_thong !== VaiTroHeThong.ADMIN) {
+    throw new AppError('Bạn chỉ có thể thu hồi tin nhắn của chính mình.', 403, 'FORBIDDEN');
+  }
+
+  const deleted = await trackingRepository.softDeleteComment(ma_binh_luan);
+  await writeAuditLog({
+    ma_nguoi_dung: actor.ma_nguoi_dung,
+    vai_tro: actor.vai_tro_he_thong,
+    hanh_dong: `Thu hồi tin nhắn thảo luận trong công việc ${existing.ma_cong_viec}`,
+    bang_tac_dong: 'binh_luan_cong_viec',
+    ma_ban_ghi: ma_binh_luan
+  });
+  domainEvents.emitTaskComment(deleted);
+  return deleted;
+}
+
+export async function togglePinTaskComment(ma_binh_luan: string) {
+  const existing = await trackingRepository.findCommentById(ma_binh_luan);
+  if (!existing) {
+    throw new AppError('Không tìm thấy tin nhắn.', 404, 'COMMENT_NOT_FOUND');
+  }
+  const updated = await trackingRepository.updateCommentPin(ma_binh_luan, !existing.da_ghim);
+  domainEvents.emitTaskComment(updated);
+  return updated;
+}
+
+export async function toggleAckTaskComment(
+  actor: { ma_nguoi_dung: string },
+  ma_binh_luan: string
+) {
+  const existing = await trackingRepository.findCommentById(ma_binh_luan);
+  if (!existing) {
+    throw new AppError('Không tìm thấy tin nhắn.', 404, 'COMMENT_NOT_FOUND');
+  }
+  const userRow = await prisma.nguoiDung.findUnique({
+    where: { ma_nguoi_dung: actor.ma_nguoi_dung },
+    select: { ho_ten: true }
+  });
+  const currentList = Array.isArray(existing.nguoi_xac_nhan)
+    ? (existing.nguoi_xac_nhan as Array<{ ma_nguoi_dung: string; ho_ten: string }>)
+    : [];
+  const exists = currentList.some((x) => x.ma_nguoi_dung === actor.ma_nguoi_dung);
+  const nextList = exists
+    ? currentList.filter((x) => x.ma_nguoi_dung !== actor.ma_nguoi_dung)
+    : [...currentList, { ma_nguoi_dung: actor.ma_nguoi_dung, ho_ten: userRow?.ho_ten ?? actor.ma_nguoi_dung }];
+
+  const updated = await trackingRepository.updateCommentAck(ma_binh_luan, nextList);
+  domainEvents.emitTaskComment(updated);
+  return updated;
 }

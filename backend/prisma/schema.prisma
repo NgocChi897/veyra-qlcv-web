@@ -337,17 +337,23 @@ model BinhLuanCongViec {
   ma_binh_luan     String    @id @db.VarChar(40)
   ma_cong_viec     String    @db.VarChar(30)
   ma_nguoi_dung    String    @db.VarChar(30)
+  ma_binh_luan_cha String?   @db.VarChar(40)
   noi_dung         String    @db.Text
   tep_dinh_kem_url String?   @db.VarChar(500)
   ten_tep          String?   @db.VarChar(255)
   loai_tep         String?   @db.VarChar(20)
+  da_ghim          Boolean   @default(false)
+  nguoi_xac_nhan   Json?
   ngay_tao         DateTime  @default(now())
   deleted_at       DateTime?
 
-  cong_viec  CongViec  @relation(fields: [ma_cong_viec], references: [ma_cong_viec], onDelete: Cascade)
-  nguoi_dung NguoiDung @relation(fields: [ma_nguoi_dung], references: [ma_nguoi_dung], onDelete: Cascade)
+  cong_viec    CongViec           @relation(fields: [ma_cong_viec], references: [ma_cong_viec], onDelete: Cascade)
+  nguoi_dung   NguoiDung          @relation(fields: [ma_nguoi_dung], references: [ma_nguoi_dung], onDelete: Cascade)
+  tin_nhan_cha BinhLuanCongViec?  @relation("ReplyComment", fields: [ma_binh_luan_cha], references: [ma_binh_luan], onDelete: SetNull)
+  phan_hois    BinhLuanCongViec[] @relation("ReplyComment")
 
   @@index([ma_cong_viec, ngay_tao])
+  @@index([ma_binh_luan_cha])
   @@map("binh_luan_cong_viec")
 }
 

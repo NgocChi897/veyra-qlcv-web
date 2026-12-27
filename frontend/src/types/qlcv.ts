@@ -193,14 +193,32 @@ export interface AuditLogItem {
   thoi_gian: string;
 }
 
+export interface CommentAckUser {
+  ma_nguoi_dung: string;
+  ho_ten: string;
+}
+
+export interface CommentParentPreview {
+  ma_binh_luan: string;
+  noi_dung: string;
+  ten_tep?: string | null;
+  loai_tep?: 'IMAGE' | 'AUDIO' | 'FILE' | null;
+  deleted_at?: string | null;
+  nguoi_dung: { ho_ten: string };
+}
+
 export interface CommentItem {
   ma_binh_luan: string;
   ma_cong_viec: string;
   ma_nguoi_dung: string;
+  ma_binh_luan_cha?: string | null;
   noi_dung: string;
   tep_dinh_kem_url?: string | null;
   ten_tep?: string | null;
   loai_tep?: 'IMAGE' | 'AUDIO' | 'FILE' | null;
+  da_ghim?: boolean;
+  nguoi_xac_nhan?: CommentAckUser[] | null;
+  tin_nhan_cha?: CommentParentPreview | null;
   ngay_tao: string;
   nguoi_dung: {
     ma_nguoi_dung: string;

@@ -49,3 +49,27 @@ export async function postComment(req: Request, res: Response, next: NextFunctio
     next(err);
   }
 }
+
+export async function removeComment(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await trackService.deleteTaskComment(req.user!, String(req.params.id)));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function pinComment(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await trackService.togglePinTaskComment(String(req.params.id)));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function ackComment(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await trackService.toggleAckTaskComment(req.user!, String(req.params.id)));
+  } catch (err) {
+    next(err);
+  }
+}
