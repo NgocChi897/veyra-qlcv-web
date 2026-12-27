@@ -18,7 +18,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     res.cookie('refreshToken', result.refreshToken, {
       httpOnly: true,
       secure: env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000
     });
     return sendSuccess(res, { accessToken: result.accessToken, user: result.user });
@@ -30,7 +30,11 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 export async function logout(req: Request, res: Response, next: NextFunction) {
   try {
     await authService.logoutUser(req.cookies?.refreshToken as string | undefined);
-    res.clearCookie('refreshToken');
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: env.NODE_ENV === 'production',
+      sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax'
+    });
     return sendSuccess(res, { message: 'Đăng xuất thành công.' });
   } catch (err) {
     next(err);

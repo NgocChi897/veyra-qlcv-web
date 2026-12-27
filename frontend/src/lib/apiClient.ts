@@ -1,6 +1,7 @@
 import axios, { AxiosError } from 'axios';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1';
+const backendOrigin = baseURL.replace(/\/api\/v1\/?$/, '');
 
 export const ACCESS_TOKEN_KEY = 'qlcv_access_token';
 export const USER_STORAGE_KEY = 'qlcv_user';
@@ -24,6 +25,30 @@ export interface ApiErrorResponse {
   };
 }
 
+type LoadingListener = (activeCount: number) => void;
+const loadingListeners = new Set<LoadingListener>();
+let activeRequests = 0;
+
+function notifyLoadingListeners(): void {
+  for (const listener of loadingListeners) {
+    listener(activeRequests);
+  }
+}
+
+export function subscribeNetworkLoading(listener: LoadingListener): () => void {
+  loadingListeners.add(listener);
+  listener(activeRequests);
+  return () => {
+    loadingListeners.delete(listener);
+  };
+}
+
+export function resolveBackendAssetUrl(url?: string | null): string {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${backendOrigin}${url.startsWith('/') ? url : `/${url}`}`;
+}
+
 export const apiClient = axios.create({
   baseURL,
   withCredentials: true,
@@ -33,13 +58,35 @@ export const apiClient = axios.create({
   }
 });
 
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+apiClient.interceptors.request.use(
+  (config) => {
+    activeRequests += 1;
+    notifyLoadingListeners();
+    const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    activeRequests = Math.max(0, activeRequests - 1);
+    notifyLoadingListeners();
+    return Promise.reject(error);
   }
-  return config;
-});
+);
+
+apiClient.interceptors.response.use(
+  (response) => {
+    activeRequests = Math.max(0, activeRequests - 1);
+    notifyLoadingListeners();
+    return response;
+  },
+  (error) => {
+    activeRequests = Math.max(0, activeRequests - 1);
+    notifyLoadingListeners();
+    return Promise.reject(error);
+  }
+);
 
 export function extractApiErrorMessage(err: unknown, fallback = 'Đã xảy ra lỗi hệ thống'): string {
   if (axios.isAxiosError(err)) {

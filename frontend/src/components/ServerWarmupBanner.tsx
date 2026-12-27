@@ -1,46 +1,48 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
+import { subscribeNetworkLoading } from '../lib/apiClient';
 
 const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api/v1';
 
 export function ServerWarmupBanner() {
-  const [status, setStatus] = useState<'idle' | 'waking' | 'ready'>('idle');
+  const [warmupWaiting, setWarmupWaiting] = useState(false);
+  const [apiWaiting, setApiWaiting] = useState(false);
+  const [showReady, setShowReady] = useState(false);
 
+  // 1. Pre-warm backend silently on initial app load
   useEffect(() => {
     let cancelled = false;
-    let hideTimer: number | undefined;
     let retryTimer: number | undefined;
+    let readyTimer: number | undefined;
 
-    const slowNoticeTimer = window.setTimeout(() => {
-      if (!cancelled) {
-        setStatus((prev) => (prev === 'idle' ? 'waking' : prev));
-      }
-    }, 1500);
+    const slowTimer = window.setTimeout(() => {
+      if (!cancelled) setWarmupWaiting(true);
+    }, 1200);
 
     const pingHealth = async () => {
       try {
         const res = await fetch(`${apiBase}/health`, { method: 'GET' });
         if (res.ok) {
-          window.clearTimeout(slowNoticeTimer);
+          if (slowTimer) window.clearTimeout(slowTimer);
           if (!cancelled) {
-            setStatus((prev) => {
-              if (prev === 'waking') {
-                hideTimer = window.setTimeout(() => {
-                  if (!cancelled) setStatus('idle');
-                }, 2200);
-                return 'ready';
+            setWarmupWaiting((wasWaiting) => {
+              if (wasWaiting) {
+                setShowReady(true);
+                readyTimer = window.setTimeout(() => {
+                  if (!cancelled) setShowReady(false);
+                }, 2000);
               }
-              return 'idle';
+              return false;
             });
           }
           return;
         }
       } catch {
-        // Render server is still waking up
+        // Server is still starting up
       }
 
       if (!cancelled) {
-        setStatus('waking');
+        setWarmupWaiting(true);
         retryTimer = window.setTimeout(() => {
           void pingHealth();
         }, 4000);
@@ -51,25 +53,59 @@ export function ServerWarmupBanner() {
 
     return () => {
       cancelled = true;
-      window.clearTimeout(slowNoticeTimer);
-      if (hideTimer) window.clearTimeout(hideTimer);
+      if (slowTimer) window.clearTimeout(slowTimer);
       if (retryTimer) window.clearTimeout(retryTimer);
+      if (readyTimer) window.clearTimeout(readyTimer);
     };
   }, []);
 
-  if (status === 'idle') return null;
+  // 2. Show unified business-standard wait notice if ANY API call anywhere takes > 1.2s
+  useEffect(() => {
+    let slowApiTimer: number | undefined;
+    return subscribeNetworkLoading((activeCount) => {
+      if (activeCount > 0) {
+        if (!slowApiTimer) {
+          slowApiTimer = window.setTimeout(() => {
+            setApiWaiting(true);
+          }, 1200);
+        }
+      } else {
+        if (slowApiTimer) {
+          window.clearTimeout(slowApiTimer);
+          slowApiTimer = undefined;
+        }
+        setApiWaiting(false);
+      }
+    });
+  }, []);
+
+  const isWaiting = warmupWaiting || apiWaiting;
+  if (!isWaiting && !showReady) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-xs rounded-2xl border px-4 py-2.5 shadow-lg text-xs font-bold flex items-center gap-2.5 bg-white/95 backdrop-blur-sm border-blue-200 text-[#0C2B64]">
-      {status === 'waking' ? (
+    <div className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 sm:max-w-sm rounded-2xl border border-blue-200 bg-white/95 backdrop-blur-md px-4 py-3 shadow-[0_14px_34px_-10px_rgba(12,43,100,0.28)] flex items-center gap-3 text-[#0C2B64]">
+      {isWaiting ? (
         <>
-          <Loader2 className="w-4 h-4 text-[#EA580C] animate-spin shrink-0" />
-          <span>Đang đánh thức máy chủ Render (khoảng 30–50 giây)...</span>
+          <div className="w-9 h-9 rounded-full bg-[#EBF3FF] flex items-center justify-center shrink-0">
+            <Loader2 className="w-5 h-5 text-[#0B3B8C] animate-spin" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-extrabold leading-snug">
+              Hệ thống đang kết nối &amp; tải dữ liệu...
+            </div>
+            <div className="text-[11px] text-[#0C2B64]/75 font-medium leading-snug mt-0.5">
+              Vui lòng đợi trong giây lát, dữ liệu đang được đồng bộ an toàn.
+            </div>
+          </div>
         </>
       ) : (
         <>
-          <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-          <span>Máy chủ đã sẵn sàng!</span>
+          <div className="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5 text-[#16A34A]" />
+          </div>
+          <div className="text-xs sm:text-sm font-extrabold text-emerald-700">
+            Hệ thống đã sẵn sàng!
+          </div>
         </>
       )}
     </div>

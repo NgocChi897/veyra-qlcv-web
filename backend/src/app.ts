@@ -30,7 +30,11 @@ export function createApp() {
     .filter(Boolean);
 
   // 1. Bảo mật HTTP Headers & CORS Whitelist
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' }
+    })
+  );
   app.use(
     cors({
       origin: env.NODE_ENV === 'development' ? true : allowedOrigins,
