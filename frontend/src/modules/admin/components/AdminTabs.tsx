@@ -1,5 +1,6 @@
 import React from 'react';
 import { Plus, Trash2, UserPlus, X } from 'lucide-react';
+import { PaginationBar, usePagination } from '../../../components/PaginationBar';
 import type { DepartmentItem, ScheduleItem, UserProfile, VaiTroHeThong } from '../../../types/qlcv';
 
 interface AdminSchedulesTabProps {
@@ -22,6 +23,7 @@ interface AdminSchedulesTabProps {
 }
 
 export function AdminSchedulesTab(p: AdminSchedulesTabProps) {
+  const schedulePagination = usePagination(p.schedules, 8);
   return (
     <div className="space-y-5">
       <form onSubmit={p.onCreate} className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
@@ -64,25 +66,34 @@ export function AdminSchedulesTab(p: AdminSchedulesTabProps) {
         </div>
       </form>
 
-      <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-x-auto">
-        <table className="w-full text-xs text-left">
-          <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
-            <tr><th className="px-4 py-3">Phạm vi / Nhân sự</th><th className="px-4 py-3">Loại ngày</th><th className="px-4 py-3">Khoảng thời gian</th><th className="px-4 py-3">Ghi chú</th><th className="px-4 py-3 text-right">Xóa</th></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {p.schedules.map((s) => (
-              <tr key={s.ma_lich} className="hover:bg-blue-50/30">
-                <td className="px-4 py-3 font-semibold text-[#0F172A]">{s.pham_vi === 'TOAN_CONG_TY' ? 'Toàn công ty' : (s.nguoi_dung?.ho_ten ?? s.ma_nguoi_dung)}</td>
-                <td className="px-4 py-3 font-bold text-[#1D7AFC]">{s.loai_ngay}</td>
-                <td className="px-4 py-3 text-slate-600">{s.tu_ngay.slice(0, 10)} → {s.den_ngay.slice(0, 10)}</td>
-                <td className="px-4 py-3 text-slate-600">{s.ghi_chu ?? '—'}</td>
-                <td className="px-4 py-3 text-right">
-                  <button type="button" onClick={() => p.onDelete(s.ma_lich)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"><Trash2 className="w-4 h-4" /></button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
+              <tr><th className="px-4 py-3">Phạm vi / Nhân sự</th><th className="px-4 py-3">Loại ngày</th><th className="px-4 py-3">Khoảng thời gian</th><th className="px-4 py-3">Ghi chú</th><th className="px-4 py-3 text-right">Xóa</th></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {schedulePagination.pagedItems.map((s) => (
+                <tr key={s.ma_lich} className="hover:bg-blue-50/30">
+                  <td className="px-4 py-3 font-semibold text-[#0F172A]">{s.pham_vi === 'TOAN_CONG_TY' ? 'Toàn công ty' : (s.nguoi_dung?.ho_ten ?? s.ma_nguoi_dung)}</td>
+                  <td className="px-4 py-3 font-bold text-[#1D7AFC]">{s.loai_ngay}</td>
+                  <td className="px-4 py-3 text-slate-600">{s.tu_ngay.slice(0, 10)} → {s.den_ngay.slice(0, 10)}</td>
+                  <td className="px-4 py-3 text-slate-600">{s.ghi_chu ?? '—'}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button type="button" onClick={() => p.onDelete(s.ma_lich)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"><Trash2 className="w-4 h-4" /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <PaginationBar
+          page={schedulePagination.page}
+          pageSize={schedulePagination.pageSize}
+          totalItems={schedulePagination.totalItems}
+          onPageChange={schedulePagination.setPage}
+          itemLabel="lịch làm việc"
+        />
       </div>
     </div>
   );
@@ -128,11 +139,11 @@ export function AdminAddUserModal(p: AddUserModalProps) {
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Vai trò</label>
               <select value={p.newRole} onChange={(e) => p.setNewRole(e.target.value as VaiTroHeThong)} className="w-full rounded-xl border border-slate-300 px-3 py-2">
-                <option value="NHAN_VIEN">NHAN_VIEN</option>
-                <option value="TRUONG_PHONG">TRUONG_PHONG</option>
-                <option value="GIAM_DOC">GIAM_DOC</option>
-                <option value="ADMIN">ADMIN</option>
-                <option value="NGUOI_YEU_CAU">NGUOI_YEU_CAU</option>
+                <option value="THUC_THI">Người thực thi (THUC_THI)</option>
+                <option value="DIEU_PHOI">Điều phối viên (DIEU_PHOI)</option>
+                <option value="LANH_DAO">Lãnh đạo (LANH_DAO)</option>
+                <option value="ADMIN">Quản trị Hệ thống (ADMIN)</option>
+                <option value="NGUOI_YEU_CAU">Người yêu cầu (NGUOI_YEU_CAU)</option>
               </select>
             </div>
           </div>

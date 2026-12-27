@@ -8,6 +8,7 @@ import { validateBody } from '../../middlewares/validateSchema';
 import { broadcastRealtimeEvent } from '../../realtime/socket';
 import { AppError, sendSuccess } from '../../utils/apiResponse';
 import { genCode, writeAuditLog } from '../../utils/auditLog';
+import { getRoleLabels } from '../catalog/catalog.service';
 import { dispatchNotification } from '../notifications/notifications.service';
 
 const ALLOWED_MIME = new Set([
@@ -46,6 +47,14 @@ const publicRequestSchema = z.object({
 });
 
 export const publicRouter = Router();
+
+publicRouter.get('/role-labels', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    return sendSuccess(res, await getRoleLabels());
+  } catch (err) {
+    return next(err);
+  }
+});
 
 publicRouter.get('/metadata', async (_req: Request, res: Response, next: NextFunction) => {
   try {
@@ -154,7 +163,7 @@ publicRouter.post(
         where: {
           deleted_at: null,
           trang_thai: 'HOAT_DONG',
-          vai_tro_he_thong: { in: [VaiTroHeThong.ADMIN, VaiTroHeThong.TRUONG_PHONG] }
+          vai_tro_he_thong: { in: [VaiTroHeThong.ADMIN, VaiTroHeThong.DIEU_PHOI] }
         },
         select: { ma_nguoi_dung: true }
       });

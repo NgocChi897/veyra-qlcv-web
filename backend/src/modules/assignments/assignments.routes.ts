@@ -10,24 +10,37 @@ export const assignmentsRouter = Router();
 
 assignmentsRouter.use(authJwt);
 
-assignmentsRouter.get('/availability', ctrl.checkAvailability);
-assignmentsRouter.get('/', ctrl.list);
+assignmentsRouter.get(
+  '/availability',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
+  ctrl.checkAvailability
+);
+assignmentsRouter.get(
+  '/',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI, VaiTroHeThong.THUC_THI]),
+  ctrl.list
+);
 assignmentsRouter.post(
   '/',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   idempotencyGuard,
   validateBody(assignTaskSchema),
   ctrl.assign
 );
-assignmentsRouter.patch('/:id/respond', validateBody(respondAssignmentSchema), ctrl.respond);
+assignmentsRouter.patch(
+  '/:id/respond',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI, VaiTroHeThong.THUC_THI]),
+  validateBody(respondAssignmentSchema),
+  ctrl.respond
+);
 assignmentsRouter.post(
   '/:id/transfer',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   validateBody(transferAssignmentSchema),
   ctrl.transfer
 );
 assignmentsRouter.patch(
   '/:id/revoke',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   ctrl.revoke
 );

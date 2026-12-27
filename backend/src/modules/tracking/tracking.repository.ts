@@ -29,7 +29,15 @@ export const trackingRepository = {
     });
   },
 
-  insertTaskComment(data: { ma_binh_luan: string; ma_cong_viec: string; ma_nguoi_dung: string; noi_dung: string }) {
+  insertTaskComment(data: {
+    ma_binh_luan: string;
+    ma_cong_viec: string;
+    ma_nguoi_dung: string;
+    noi_dung: string;
+    tep_dinh_kem_url?: string | null;
+    ten_tep?: string | null;
+    loai_tep?: string | null;
+  }) {
     return prisma.binhLuanCongViec.create({
       data,
       include: {

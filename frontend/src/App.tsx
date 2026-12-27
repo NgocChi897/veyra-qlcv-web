@@ -5,9 +5,13 @@ import { SocketProvider } from './app/SocketContext';
 import { ToastProvider } from './app/ToastContext';
 import { AppShell } from './components/AppShell';
 import { ServerWarmupBanner } from './components/ServerWarmupBanner';
+import type { VaiTroHeThong } from './types/qlcv';
 
 const AdminPage = lazy(() =>
   import('./modules/admin/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const AuditLogsPage = lazy(() =>
+  import('./modules/reports/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage }))
 );
 const AssignmentsPage = lazy(() =>
   import('./modules/assignments/AssignmentsPage').then((m) => ({ default: m.AssignmentsPage }))
@@ -60,6 +64,25 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   return <AppShell>{children}</AppShell>;
 }
 
+function RoleGuard({
+  allowedRoles,
+  children
+}: {
+  allowedRoles: VaiTroHeThong[];
+  children: React.ReactNode;
+}) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (!allowedRoles.includes(user.vai_tro_he_thong)) {
+    const fallback = user.vai_tro_he_thong === 'NGUOI_YEU_CAU' ? '/requests' : '/workspace';
+    return <Navigate to={fallback} replace />;
+  }
+  return <>{children}</>;
+}
+
+const MANAGER_ROLES: VaiTroHeThong[] = ['ADMIN', 'LANH_DAO', 'DIEU_PHOI'];
+const INTERNAL_ROLES: VaiTroHeThong[] = ['ADMIN', 'LANH_DAO', 'DIEU_PHOI', 'THUC_THI'];
+
 function AppRoutes() {
   const { user } = useAuth();
   const isRequester = user?.vai_tro_he_thong === 'NGUOI_YEU_CAU';
@@ -89,7 +112,9 @@ function AppRoutes() {
           path="/planning"
           element={
             <ProtectedLayout>
-              <PlanningPage />
+              <RoleGuard allowedRoles={MANAGER_ROLES}>
+                <PlanningPage />
+              </RoleGuard>
             </ProtectedLayout>
           }
         />
@@ -97,7 +122,9 @@ function AppRoutes() {
           path="/assignments"
           element={
             <ProtectedLayout>
-              <AssignmentsPage />
+              <RoleGuard allowedRoles={MANAGER_ROLES}>
+                <AssignmentsPage />
+              </RoleGuard>
             </ProtectedLayout>
           }
         />
@@ -105,7 +132,9 @@ function AppRoutes() {
           path="/workspace"
           element={
             <ProtectedLayout>
-              <WorkspacePage />
+              <RoleGuard allowedRoles={INTERNAL_ROLES}>
+                <WorkspacePage />
+              </RoleGuard>
             </ProtectedLayout>
           }
         />
@@ -113,7 +142,19 @@ function AppRoutes() {
           path="/coordination"
           element={
             <ProtectedLayout>
-              <CoordinationPage />
+              <RoleGuard allowedRoles={MANAGER_ROLES}>
+                <CoordinationPage />
+              </RoleGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/audit-logs"
+          element={
+            <ProtectedLayout>
+              <RoleGuard allowedRoles={['ADMIN', 'LANH_DAO']}>
+                <AuditLogsPage />
+              </RoleGuard>
             </ProtectedLayout>
           }
         />
@@ -121,7 +162,9 @@ function AppRoutes() {
           path="/admin"
           element={
             <ProtectedLayout>
-              <AdminPage />
+              <RoleGuard allowedRoles={['ADMIN']}>
+                <AdminPage />
+              </RoleGuard>
             </ProtectedLayout>
           }
         />

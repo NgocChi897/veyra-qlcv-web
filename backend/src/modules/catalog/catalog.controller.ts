@@ -75,3 +75,19 @@ export async function removeSchedule(req: Request, res: Response, next: NextFunc
     next(err);
   }
 }
+
+export async function getRoleLabels(_req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await catalogService.getRoleLabels());
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateRoleLabels(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await catalogService.updateRoleLabels(req.user!.ma_nguoi_dung, req.body));
+  } catch (err) {
+    next(err);
+  }
+}

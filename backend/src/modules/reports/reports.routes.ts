@@ -7,14 +7,18 @@ export const reportsRouter = Router();
 
 reportsRouter.use(authJwt);
 
-reportsRouter.get('/dashboard', ctrl.getDashboard);
+reportsRouter.get(
+  '/dashboard',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI, VaiTroHeThong.THUC_THI]),
+  ctrl.getDashboard
+);
 reportsRouter.get(
   '/audit-logs',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO]),
   ctrl.getAuditLogs
 );
 reportsRouter.get(
   '/export-csv',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   ctrl.exportCsv
 );

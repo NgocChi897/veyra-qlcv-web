@@ -1,9 +1,19 @@
 export type VaiTroHeThong =
   | 'ADMIN'
-  | 'GIAM_DOC'
-  | 'TRUONG_PHONG'
-  | 'NHAN_VIEN'
+  | 'LANH_DAO'
+  | 'DIEU_PHOI'
+  | 'THUC_THI'
   | 'NGUOI_YEU_CAU';
+
+export type RoleLabelsMap = Record<VaiTroHeThong, string>;
+
+export const DEFAULT_ROLE_LABELS: RoleLabelsMap = {
+  ADMIN: 'Quản trị Hệ thống',
+  LANH_DAO: 'Lãnh đạo',
+  DIEU_PHOI: 'Điều phối viên',
+  THUC_THI: 'Người thực thi',
+  NGUOI_YEU_CAU: 'Người yêu cầu'
+};
 
 export type TrangThaiCongViec =
   | 'MOI_TAO'
@@ -188,6 +198,9 @@ export interface CommentItem {
   ma_cong_viec: string;
   ma_nguoi_dung: string;
   noi_dung: string;
+  tep_dinh_kem_url?: string | null;
+  ten_tep?: string | null;
+  loai_tep?: 'IMAGE' | 'AUDIO' | 'FILE' | null;
   ngay_tao: string;
   nguoi_dung: {
     ma_nguoi_dung: string;

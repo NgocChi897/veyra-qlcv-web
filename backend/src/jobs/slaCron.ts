@@ -18,7 +18,7 @@ export async function runDailySlaDigest() {
         deleted_at: null,
         trang_thai: 'HOAT_DONG',
         vai_tro_he_thong: {
-          in: [VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]
+          in: [VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]
         }
       },
       select: { ma_nguoi_dung: true }

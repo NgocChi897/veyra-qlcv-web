@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useSocket } from '../../app/SocketContext';
 import { useToast } from '../../app/ToastContext';
+import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { ApiSuccessResponse, apiClient, extractApiErrorMessage } from '../../lib/apiClient';
 import type { IssueItem, TaskItem } from '../../types/qlcv';
 
@@ -109,6 +110,8 @@ export function CoordinationPage() {
 
   const openIssues = issues.filter((i) => i.trang_thai !== 'DA_XU_LY_XONG');
   const closedIssues = issues.filter((i) => i.trang_thai === 'DA_XU_LY_XONG');
+  const openPagination = usePagination(openIssues, 6);
+  const closedPagination = usePagination(closedIssues, 6);
   const overdueIssues = openIssues.filter((i) => i.loai_van_de === 'CHAM_TIEN_DO').length;
   const overloadIssues = openIssues.filter((i) => i.loai_van_de === 'QUA_TAI').length;
   const slaRate =
@@ -344,7 +347,7 @@ export function CoordinationPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {openIssues.map((i) => (
+                {openPagination.pagedItems.map((i) => (
                   <tr key={i.ma_dieu_phoi} className="hover:bg-blue-50/30">
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] text-[10px] font-bold whitespace-nowrap">
@@ -399,6 +402,13 @@ export function CoordinationPage() {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={openPagination.page}
+            pageSize={openPagination.pageSize}
+            totalItems={openPagination.totalItems}
+            onPageChange={openPagination.setPage}
+            itemLabel="vấn đề"
+          />
         </div>
       </div>
 
@@ -424,7 +434,7 @@ export function CoordinationPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {closedIssues.slice(0, 6).map((c) => (
+              {closedPagination.pagedItems.map((c) => (
                 <tr key={c.ma_dieu_phoi}>
                   <td className="px-4 py-2.5 text-slate-500">{c.ngay_ghi_nhan.slice(0, 10)}</td>
                   <td className="px-4 py-2.5 font-semibold text-[#0F172A]">
@@ -450,6 +460,13 @@ export function CoordinationPage() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={closedPagination.page}
+          pageSize={closedPagination.pageSize}
+          totalItems={closedPagination.totalItems}
+          onPageChange={closedPagination.setPage}
+          itemLabel="hồ sơ đã xử lý"
+        />
       </div>
     </div>
   );

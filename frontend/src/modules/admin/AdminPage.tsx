@@ -15,11 +15,14 @@ import {
   Unlock,
   Users
 } from 'lucide-react';
+import { useAuth } from '../../app/AuthContext';
 import { useToast } from '../../app/ToastContext';
+import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { extractApiErrorMessage } from '../../lib/apiClient';
 import type {
   AuditLogItem,
   DepartmentItem,
+  RoleLabelsMap,
   ScheduleItem,
   SystemConfigItem,
   UserProfile,
@@ -28,13 +31,56 @@ import type {
 import { adminApi } from './admin.api';
 import { AdminAddUserModal, AdminSchedulesTab } from './components/AdminTabs';
 
-const ROLE_PILL: Record<VaiTroHeThong, { label: string; cls: string }> = {
-  ADMIN: { label: 'ADMIN', cls: 'bg-[#FEE2E2] text-[#DC2626]' },
-  GIAM_DOC: { label: 'GIAM_DOC', cls: 'bg-[#E0ECFF] text-[#1D4ED8]' },
-  TRUONG_PHONG: { label: 'TRUONG_PHONG', cls: 'bg-[#F3E8FF] text-[#7E22CE]' },
-  NHAN_VIEN: { label: 'NHAN_VIEN', cls: 'bg-[#DCFCE7] text-[#15803D]' },
-  NGUOI_YEU_CAU: { label: 'NGUOI_YEU_CAU', cls: 'bg-[#FEF3C7] text-[#B45309]' }
+const ROLE_PILL: Record<VaiTroHeThong, string> = {
+  ADMIN: 'bg-[#FEE2E2] text-[#DC2626]',
+  LANH_DAO: 'bg-[#E0ECFF] text-[#1D4ED8]',
+  DIEU_PHOI: 'bg-[#F3E8FF] text-[#7E22CE]',
+  THUC_THI: 'bg-[#DCFCE7] text-[#15803D]',
+  NGUOI_YEU_CAU: 'bg-[#FEF3C7] text-[#B45309]'
 };
+
+const ROLE_PRESETS: Array<{ label: string; values: RoleLabelsMap }> = [
+  {
+    label: 'Mặc định (Đa cơ quan)',
+    values: {
+      ADMIN: 'Quản trị Hệ thống',
+      LANH_DAO: 'Lãnh đạo',
+      DIEU_PHOI: 'Điều phối viên',
+      THUC_THI: 'Người thực thi',
+      NGUOI_YEU_CAU: 'Người yêu cầu'
+    }
+  },
+  {
+    label: 'Cơ quan Nhà nước',
+    values: {
+      ADMIN: 'Quản trị Hệ thống',
+      LANH_DAO: 'Thủ trưởng đơn vị',
+      DIEU_PHOI: 'Chánh Văn phòng / Điều phối',
+      THUC_THI: 'Chuyên viên',
+      NGUOI_YEU_CAU: 'Công dân / Đơn vị gửi'
+    }
+  },
+  {
+    label: 'Doanh nghiệp / Công ty',
+    values: {
+      ADMIN: 'Quản trị Hệ thống',
+      LANH_DAO: 'Giám đốc',
+      DIEU_PHOI: 'Trưởng phòng',
+      THUC_THI: 'Nhân viên',
+      NGUOI_YEU_CAU: 'Khách hàng'
+    }
+  },
+  {
+    label: 'Trường học / Đào tạo',
+    values: {
+      ADMIN: 'Quản trị Hệ thống',
+      LANH_DAO: 'Ban Giám hiệu',
+      DIEU_PHOI: 'Trưởng khoa / Bộ môn',
+      THUC_THI: 'Giảng viên / Giáo vụ',
+      NGUOI_YEU_CAU: 'Sinh viên / Học viên'
+    }
+  }
+];
 
 function getInitials(name?: string): string {
   if (!name) return 'U';
@@ -44,6 +90,7 @@ function getInitials(name?: string): string {
 
 export function AdminPage() {
   const { pushToast } = useToast();
+  const { roleLabels, getRoleLabel, refreshRoleLabels } = useAuth();
   const [tab, setTab] = useState<'users' | 'schedules' | 'catalog' | 'logs'>('users');
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [depts, setDepts] = useState<DepartmentItem[]>([]);
@@ -53,15 +100,22 @@ export function AdminPage() {
 
   const [userSearch, setUserSearch] = useState('');
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
-  const [editRole, setEditRole] = useState<VaiTroHeThong>('NHAN_VIEN');
+  const [editRole, setEditRole] = useState<VaiTroHeThong>('THUC_THI');
   const [editDept, setEditDept] = useState<string>('');
 
   const [showAddUser, setShowAddUser] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPass, setNewPass] = useState('Qlcv@2026');
-  const [newRole, setNewRole] = useState<VaiTroHeThong>('NHAN_VIEN');
+  const [newRole, setNewRole] = useState<VaiTroHeThong>('THUC_THI');
   const [newDept, setNewDept] = useState('');
+
+  const [draftRoleLabels, setDraftRoleLabels] = useState<RoleLabelsMap>(roleLabels);
+  const [savingRoleLabels, setSavingRoleLabels] = useState(false);
+
+  useEffect(() => {
+    setDraftRoleLabels(roleLabels);
+  }, [roleLabels]);
 
   const [phamVi, setPhamVi] = useState<'TOAN_CONG_TY' | 'CA_NHAN'>('TOAN_CONG_TY');
   const [maNguoiDungLich, setMaNguoiDungLich] = useState('');
@@ -167,6 +221,8 @@ export function AdminPage() {
     const q = userSearch.trim().toLowerCase();
     return !q || u.ho_ten.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.phong_ban?.ten_phong_ban ?? '').toLowerCase().includes(q);
   });
+  const userPagination = usePagination(filteredUsers, 8);
+  const logPagination = usePagination(logs, 10);
 
   return (
     <div className="space-y-5">
@@ -210,16 +266,16 @@ export function AdminPage() {
                   <tr><th className="px-4 py-3 w-10">#</th><th className="px-4 py-3">Họ và tên</th><th className="px-3 py-3">Email</th><th className="px-3 py-3">Phòng ban</th><th className="px-3 py-3">Vai trò</th><th className="px-3 py-3 text-center">Trạng thái</th><th className="px-4 py-3 text-right">Thao tác</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredUsers.map((u, idx) => {
-                    const roleCfg = ROLE_PILL[u.vai_tro_he_thong] ?? { label: u.vai_tro_he_thong, cls: 'bg-slate-100 text-slate-700' };
+                  {userPagination.pagedItems.map((u, idx) => {
+                    const roleCls = ROLE_PILL[u.vai_tro_he_thong] ?? 'bg-slate-100 text-slate-700';
                     const isActive = u.trang_thai === 'HOAT_DONG';
                     return (
                       <tr key={u.ma_nguoi_dung} onClick={() => handleSelectUser(u)} className={`cursor-pointer ${selectedUser?.ma_nguoi_dung === u.ma_nguoi_dung ? 'bg-blue-50/70' : 'hover:bg-blue-50/30'}`}>
-                        <td className="px-4 py-3 text-slate-400">{idx + 1}</td>
+                        <td className="px-4 py-3 text-slate-400">{(userPagination.page - 1) * userPagination.pageSize + idx + 1}</td>
                         <td className="px-4 py-3 font-bold text-[#0F172A]">{u.ho_ten}</td>
                         <td className="px-3 py-3 text-slate-600">{u.email}</td>
                         <td className="px-3 py-3 text-slate-600">{u.phong_ban?.ten_phong_ban ?? u.ma_phong_ban ?? '—'}</td>
-                        <td className="px-3 py-3"><span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${roleCfg.cls}`}>{roleCfg.label}</span></td>
+                        <td className="px-3 py-3"><span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${roleCls}`}>{getRoleLabel(u.vai_tro_he_thong)}</span></td>
                         <td className="px-3 py-3 text-center">
                           <button type="button" onClick={(e) => { e.stopPropagation(); void handleToggleLock(u); }} className={`w-10 h-5 rounded-full p-0.5 inline-flex items-center ${isActive ? 'bg-[#16A34A] justify-end' : 'bg-slate-300 justify-start'}`}>
                             <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
@@ -235,6 +291,13 @@ export function AdminPage() {
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              page={userPagination.page}
+              pageSize={userPagination.pageSize}
+              totalItems={userPagination.totalItems}
+              onPageChange={userPagination.setPage}
+              itemLabel="nhân sự"
+            />
           </div>
 
           <div className="lg:col-span-4 bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm">
@@ -255,7 +318,11 @@ export function AdminPage() {
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Vai trò hệ thống *</label>
                   <select value={editRole} onChange={(e) => setEditRole(e.target.value as VaiTroHeThong)} className="w-full rounded-xl border border-slate-200 px-3 py-2 font-bold">
-                    <option value="ADMIN">ADMIN</option><option value="GIAM_DOC">GIAM_DOC</option><option value="TRUONG_PHONG">TRUONG_PHONG</option><option value="NHAN_VIEN">NHAN_VIEN</option><option value="NGUOI_YEU_CAU">NGUOI_YEU_CAU</option>
+                    <option value="ADMIN">{getRoleLabel('ADMIN')} (ADMIN)</option>
+                    <option value="LANH_DAO">{getRoleLabel('LANH_DAO')} (LANH_DAO)</option>
+                    <option value="DIEU_PHOI">{getRoleLabel('DIEU_PHOI')} (DIEU_PHOI)</option>
+                    <option value="THUC_THI">{getRoleLabel('THUC_THI')} (THUC_THI)</option>
+                    <option value="NGUOI_YEU_CAU">{getRoleLabel('NGUOI_YEU_CAU')} (NGUOI_YEU_CAU)</option>
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5 pt-2">
@@ -271,30 +338,105 @@ export function AdminPage() {
       {tab === 'schedules' && <AdminSchedulesTab users={users} schedules={schedules} phamVi={phamVi} setPhamVi={setPhamVi} maNguoiDungLich={maNguoiDungLich} setMaNguoiDungLich={setMaNguoiDungLich} loaiNgay={loaiNgay} setLoaiNgay={setLoaiNgay} tuNgay={tuNgay} setTuNgay={setTuNgay} denNgay={denNgay} setDenNgay={setDenNgay} ghiChuLich={ghiChuLich} setGhiChuLich={setGhiChuLich} onCreate={(e) => void handleCreateSchedule(e)} onDelete={(id) => void handleDeleteSchedule(id)} />}
 
       {tab === 'catalog' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm">
-            <h3 className="font-extrabold text-sm text-[#0C2B64] mb-3 flex items-center gap-2"><Building2 className="w-4 h-4 text-[#0B3B8C]" /> Danh mục Phòng ban</h3>
-            <ul className="divide-y divide-slate-100 text-xs">{depts.map((d) => <li key={d.ma_phong_ban} className="py-2.5 flex justify-between"><span className="font-semibold text-[#0C2B64]">{d.ten_phong_ban}</span><span className="px-2 py-0.5 rounded bg-blue-50 text-[#0B3B8C] font-bold">{d.ma_phong_ban}</span></li>)}</ul>
+        <div className="space-y-5">
+          <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-sm text-[#0C2B64] flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-[#0B3B8C]" />
+                  <span>Tùy biến Tên hiển thị Vai trò theo Đơn vị</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Đổi tên hiển thị vai trò để phù hợp với Cơ quan Nhà nước, Doanh nghiệp, Trường học... mà không thay đổi quyền hệ thống.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {ROLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setDraftRoleLabels(preset.values)}
+                    className="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-[11px] font-bold text-[#0B3B8C] transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+              {(['ADMIN', 'LANH_DAO', 'DIEU_PHOI', 'THUC_THI', 'NGUOI_YEU_CAU'] as VaiTroHeThong[]).map((role) => (
+                <div key={role}>
+                  <label className="block font-bold text-[#0C2B64] mb-1">{role}</label>
+                  <input
+                    value={draftRoleLabels[role]}
+                    onChange={(e) =>
+                      setDraftRoleLabels((prev) => ({ ...prev, [role]: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-[#0C2B64] focus:bg-white focus:border-[#0B3B8C] focus:outline-none"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingRoleLabels}
+                onClick={async () => {
+                  setSavingRoleLabels(true);
+                  try {
+                    await adminApi.updateRoleLabels(draftRoleLabels);
+                    await refreshRoleLabels();
+                    pushToast('Đã lưu tên hiển thị vai trò theo đơn vị', 'success');
+                  } catch (err) {
+                    pushToast(extractApiErrorMessage(err), 'error');
+                  } finally {
+                    setSavingRoleLabels(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-[#FB923C] to-[#EA580C] hover:from-[#EA580C] hover:to-[#C2410C] text-white text-xs font-extrabold shadow-sm transition-all"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{savingRoleLabels ? 'Đang lưu...' : 'Lưu tên vai trò'}</span>
+              </button>
+            </div>
           </div>
-          <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm">
-            <h3 className="font-extrabold text-sm text-[#0C2B64] mb-3 flex items-center gap-2"><Settings className="w-4 h-4 text-[#0B3B8C]" /> Tham số Hệ thống</h3>
-            <ul className="divide-y divide-slate-100 text-xs">{configs.map((c) => <li key={c.ma_cau_hinh} className="py-2.5 flex justify-between gap-4"><span className="font-semibold text-[#0C2B64]">{c.ten_tham_so || c.ma_cau_hinh}</span><span className="font-bold text-[#0B3B8C]">{c.gia_tri}</span></li>)}</ul>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm">
+              <h3 className="font-extrabold text-sm text-[#0C2B64] mb-3 flex items-center gap-2"><Building2 className="w-4 h-4 text-[#0B3B8C]" /> Danh mục Phòng ban</h3>
+              <ul className="divide-y divide-slate-100 text-xs">{depts.map((d) => <li key={d.ma_phong_ban} className="py-2.5 flex justify-between"><span className="font-semibold text-[#0C2B64]">{d.ten_phong_ban}</span><span className="px-2 py-0.5 rounded bg-blue-50 text-[#0B3B8C] font-bold">{d.ma_phong_ban}</span></li>)}</ul>
+            </div>
+            <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm">
+              <h3 className="font-extrabold text-sm text-[#0C2B64] mb-3 flex items-center gap-2"><Settings className="w-4 h-4 text-[#0B3B8C]" /> Tham số Hệ thống</h3>
+              <ul className="divide-y divide-slate-100 text-xs">{configs.filter((c) => !c.ma_cau_hinh.startsWith('ROLE_LABEL_')).map((c) => <li key={c.ma_cau_hinh} className="py-2.5 flex justify-between gap-4"><span className="font-semibold text-[#0C2B64]">{c.ten_tham_so || c.ma_cau_hinh}</span><span className="font-bold text-[#0B3B8C]">{c.gia_tri}</span></li>)}</ul>
+            </div>
           </div>
         </div>
       )}
 
       {tab === 'logs' && (
-        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
-              <tr><th className="px-4 py-3">Thời gian</th><th className="px-4 py-3">Người thực hiện</th><th className="px-4 py-3">Hành động</th><th className="px-4 py-3">Bảng / Bản ghi</th></tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {logs.map((l) => (
-                <tr key={l.ma_log}><td className="px-4 py-2.5 text-slate-500">{l.thoi_gian.slice(0, 19).replace('T', ' ')}</td><td className="px-4 py-2.5 font-semibold">{l.ma_nguoi_dung ?? 'SYSTEM'} ({l.vai_tro ?? '—'})</td><td className="px-4 py-2.5">{l.hanh_dong}</td><td className="px-4 py-2.5 text-slate-500">{l.bang_tac_dong} • {l.ma_ban_ghi}</td></tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
+                <tr><th className="px-4 py-3">Thời gian</th><th className="px-4 py-3">Người thực hiện</th><th className="px-4 py-3">Hành động</th><th className="px-4 py-3">Bảng / Bản ghi</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {logPagination.pagedItems.map((l) => (
+                  <tr key={l.ma_log}><td className="px-4 py-2.5 text-slate-500">{l.thoi_gian.slice(0, 19).replace('T', ' ')}</td><td className="px-4 py-2.5 font-semibold">{l.ma_nguoi_dung ?? 'SYSTEM'} ({l.vai_tro ?? '—'})</td><td className="px-4 py-2.5">{l.hanh_dong}</td><td className="px-4 py-2.5 text-slate-500">{l.bang_tac_dong} • {l.ma_ban_ghi}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            page={logPagination.page}
+            pageSize={logPagination.pageSize}
+            totalItems={logPagination.totalItems}
+            onPageChange={logPagination.setPage}
+            itemLabel="nhật ký"
+          />
         </div>
       )}
 

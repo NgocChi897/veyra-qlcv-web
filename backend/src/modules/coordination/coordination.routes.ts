@@ -10,22 +10,26 @@ export const coordinationRouter = Router();
 
 coordinationRouter.use(authJwt);
 
-coordinationRouter.get('/issues', ctrl.listIssues);
+coordinationRouter.get(
+  '/issues',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI, VaiTroHeThong.THUC_THI]),
+  ctrl.listIssues
+);
 coordinationRouter.post(
   '/execute',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   idempotencyGuard,
   validateBody(executeCoordinationSchema),
   ctrl.execute
 );
 coordinationRouter.patch(
   '/:id/close',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   validateBody(closeIssueSchema),
   ctrl.closeIssue
 );
 coordinationRouter.post(
   '/scan',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   ctrl.scanSla
 );

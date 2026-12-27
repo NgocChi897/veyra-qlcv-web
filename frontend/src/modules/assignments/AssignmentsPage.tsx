@@ -18,8 +18,10 @@ import {
   Users,
   X
 } from 'lucide-react';
+import { useAuth } from '../../app/AuthContext';
 import { useSocket } from '../../app/SocketContext';
 import { useToast } from '../../app/ToastContext';
+import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { PriorityBadge } from '../../components/StatusBadge';
 import { ApiSuccessResponse, apiClient, extractApiErrorMessage } from '../../lib/apiClient';
 import type {
@@ -54,6 +56,7 @@ function getInitials(name?: string): string {
 }
 
 export function AssignmentsPage() {
+  const { getRoleLabel } = useAuth();
   const { lastEventTick } = useSocket();
   const { pushToast } = useToast();
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -197,6 +200,7 @@ export function AssignmentsPage() {
     const matchProj = filterProj === 'ALL' || taskObj?.ma_du_an === filterProj;
     return matchQ && matchStatus && matchProj;
   });
+  const assignmentPagination = usePagination(filteredAssignments, 8);
 
   return (
     <div className="space-y-5">
@@ -283,7 +287,7 @@ export function AssignmentsPage() {
                 >
                   {users.map((u) => (
                     <option key={u.ma_nguoi_dung} value={u.ma_nguoi_dung}>
-                      {u.ho_ten} ({u.vai_tro_he_thong})
+                      {u.ho_ten} ({getRoleLabel(u.vai_tro_he_thong)})
                     </option>
                   ))}
                 </select>
@@ -634,7 +638,7 @@ export function AssignmentsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredAssignments.map((a, idx) => {
+              {assignmentPagination.pagedItems.map((a, idx) => {
                 const raci = RACI_BADGE[a.vai_tro_trong_task] ?? {
                   label: a.vai_tro_trong_task,
                   cls: 'bg-slate-100 text-slate-700'
@@ -645,7 +649,7 @@ export function AssignmentsPage() {
 
                 return (
                   <tr key={a.ma_phan_cong} className="hover:bg-blue-50/30 transition-colors">
-                    <td className="px-4 py-3 text-slate-400 font-medium">{idx + 1}</td>
+                    <td className="px-4 py-3 text-slate-400 font-medium">{(assignmentPagination.page - 1) * assignmentPagination.pageSize + idx + 1}</td>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-[#0F172A]">
                         {a.cong_viec?.ten_cong_viec ?? a.ma_cong_viec}
@@ -719,6 +723,13 @@ export function AssignmentsPage() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={assignmentPagination.page}
+          pageSize={assignmentPagination.pageSize}
+          totalItems={assignmentPagination.totalItems}
+          onPageChange={assignmentPagination.setPage}
+          itemLabel="phân công"
+        />
       </div>
 
       {/* Modal Chuyển giao */}

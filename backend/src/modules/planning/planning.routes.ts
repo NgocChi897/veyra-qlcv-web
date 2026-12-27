@@ -10,32 +10,40 @@ export const planningRouter = Router();
 
 planningRouter.use(authJwt);
 
-planningRouter.get('/projects', ctrl.getProjects);
+planningRouter.get(
+  '/projects',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI, VaiTroHeThong.THUC_THI]),
+  ctrl.getProjects
+);
 planningRouter.post(
   '/projects',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   idempotencyGuard,
   validateBody(createProjectSchema),
   ctrl.createProject
 );
 
-planningRouter.get('/tasks', ctrl.getTasks);
+planningRouter.get(
+  '/tasks',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI, VaiTroHeThong.THUC_THI]),
+  ctrl.getTasks
+);
 planningRouter.post(
   '/tasks',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   idempotencyGuard,
   validateBody(createTaskSchema),
   ctrl.createTask
 );
 planningRouter.delete(
   '/tasks/:id',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   ctrl.deleteTask
 );
 
 planningRouter.post(
   '/dependencies',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   validateBody(createDependencySchema),
   ctrl.createDependency
 );

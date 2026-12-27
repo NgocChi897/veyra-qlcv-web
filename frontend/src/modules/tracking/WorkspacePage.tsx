@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../../app/AuthContext';
 import { useSocket } from '../../app/SocketContext';
 import { useToast } from '../../app/ToastContext';
+import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { PriorityBadge, TaskStatusBadge } from '../../components/StatusBadge';
 import { TaskCommentsModal } from '../../components/TaskCommentsModal';
 import { extractApiErrorMessage } from '../../lib/apiClient';
@@ -158,6 +159,10 @@ export function WorkspacePage() {
     const isOverdue = t.trang_thai !== 'HOAN_THANH' && t.trang_thai !== 'DA_HUY' && t.deadline.slice(0, 10) < todayIso;
     return matchQ && (statusFilter === 'ALL' || t.trang_thai === statusFilter) && (priorityFilter === 'ALL' || t.muc_do_uu_tien === priorityFilter) && (!overdueOnly || isOverdue);
   });
+  const sortedCalendarTasks = [...filteredTasks].sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const myPagination = usePagination(myAssignments, 6);
+  const listPagination = usePagination(filteredTasks, 8);
+  const calendarPagination = usePagination(sortedCalendarTasks, 9);
 
   const kpiCards = [
     { label: 'Việc của tôi', value: myAssignments.length, sub: 'Đang phụ trách', subCls: 'text-[#1D7AFC]', cardCls: 'bg-gradient-to-b from-[#F0F7FF] to-[#E3EEFF] border-[#CFE1FF]', icon: Play, iconCls: 'bg-[#1D7AFC] text-white' },
@@ -248,77 +253,105 @@ export function WorkspacePage() {
       </div>
 
       {view === 'my' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {myAssignments.map((a) => {
-            const t = tasks.find((tk) => tk.ma_cong_viec === a.ma_cong_viec);
-            return (
-              <div key={a.ma_phan_cong} className="bg-white/95 rounded-2xl border border-blue-100/80 p-4 shadow-sm flex flex-col justify-between gap-3">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[10px] font-bold text-[#1D4ED8] bg-[#E8F1FE] px-2.5 py-0.5 rounded-full">{a.vai_tro_trong_task}</span>
-                    {t && <TaskStatusBadge status={t.trang_thai} />}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {myPagination.pagedItems.map((a) => {
+              const t = tasks.find((tk) => tk.ma_cong_viec === a.ma_cong_viec);
+              return (
+                <div key={a.ma_phan_cong} className="bg-white/95 rounded-2xl border border-blue-100/80 p-4 shadow-sm flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-[10px] font-bold text-[#1D4ED8] bg-[#E8F1FE] px-2.5 py-0.5 rounded-full">{a.vai_tro_trong_task}</span>
+                      {t && <TaskStatusBadge status={t.trang_thai} />}
+                    </div>
+                    <h3 className="font-bold text-sm text-[#0F172A]">{a.cong_viec?.ten_cong_viec ?? a.ma_cong_viec}</h3>
+                    <div className="text-xs text-slate-500 mt-1">Hạn chót: {a.cong_viec?.deadline.slice(0, 10)} • {a.gio_phan_bo}h</div>
                   </div>
-                  <h3 className="font-bold text-sm text-[#0F172A]">{a.cong_viec?.ten_cong_viec ?? a.ma_cong_viec}</h3>
-                  <div className="text-xs text-slate-500 mt-1">Hạn chót: {a.cong_viec?.deadline.slice(0, 10)} • {a.gio_phan_bo}h</div>
+                  <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                    {a.trang_thai_nhan_viec === 'CHO_XAC_NHAN' && (
+                      <button type="button" onClick={() => void handleConfirmAssignment(a.ma_phan_cong)} className="w-full py-2 rounded-xl bg-[#16A34A] text-white text-xs font-bold">1. Xác nhận nhận việc</button>
+                    )}
+                    {t && (
+                      <>
+                        <button type="button" onClick={() => openProgress(t)} className="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#1D7AFC] to-[#0D5CE8] text-white text-xs font-bold">Cập nhật / Nộp bài</button>
+                        <button type="button" onClick={() => setIssueTask(t)} className="px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#DC2626] text-xs font-bold">Báo vướng</button>
+                        <button type="button" onClick={() => setCommentTask(t)} className="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5" /> Trao đổi</button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
-                  {a.trang_thai_nhan_viec === 'CHO_XAC_NHAN' && (
-                    <button type="button" onClick={() => void handleConfirmAssignment(a.ma_phan_cong)} className="w-full py-2 rounded-xl bg-[#16A34A] text-white text-xs font-bold">1. Xác nhận nhận việc</button>
-                  )}
-                  {t && (
-                    <>
-                      <button type="button" onClick={() => openProgress(t)} className="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#1D7AFC] to-[#0D5CE8] text-white text-xs font-bold">Cập nhật / Nộp bài</button>
-                      <button type="button" onClick={() => setIssueTask(t)} className="px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#DC2626] text-xs font-bold">Báo vướng</button>
-                      <button type="button" onClick={() => setCommentTask(t)} className="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5" /> Trao đổi</button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-          {myAssignments.length === 0 && <div className="col-span-full bg-white/95 rounded-2xl border border-blue-100 p-10 text-center text-xs text-slate-400">Bạn chưa có phân công công việc nào.</div>}
+              );
+            })}
+            {myAssignments.length === 0 && <div className="col-span-full bg-white/95 rounded-2xl border border-blue-100 p-10 text-center text-xs text-slate-400">Bạn chưa có phân công công việc nào.</div>}
+          </div>
+          <PaginationBar
+            page={myPagination.page}
+            pageSize={myPagination.pageSize}
+            totalItems={myPagination.totalItems}
+            onPageChange={myPagination.setPage}
+            itemLabel="việc được giao"
+            className="rounded-2xl border border-blue-100/80 shadow-sm bg-white/95"
+          />
         </div>
       )}
 
       {view === 'list' && (
-        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
-              <tr><th className="px-4 py-3.5">Công việc</th><th className="px-3 py-3.5">Ưu tiên</th><th className="px-3 py-3.5">Deadline</th><th className="px-3 py-3.5">Trạng thái</th><th className="px-3 py-3.5 text-right">Tiến độ</th><th className="px-4 py-3.5 text-right">Thao tác</th></tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredTasks.map((t) => (
-                <tr key={t.ma_cong_viec} className="hover:bg-blue-50/30">
-                  <td className="px-4 py-3"><div className="font-bold text-[#0F172A]">{t.ten_cong_viec}</div><div className="text-[11px] text-slate-400">{t.ma_cong_viec}</div></td>
-                  <td className="px-3 py-3"><PriorityBadge priority={t.muc_do_uu_tien} /></td>
-                  <td className="px-3 py-3 text-slate-600">{t.deadline.slice(0, 10)}</td>
-                  <td className="px-3 py-3"><TaskStatusBadge status={t.trang_thai} /></td>
-                  <td className="px-3 py-3 text-right font-bold text-[#1D7AFC]">{t.phan_tram_hoan_thanh}%</td>
-                  <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
-                    <button type="button" onClick={() => setCommentTask(t)} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold inline-flex items-center gap-1"><MessageSquare className="w-3 h-3" /> Thảo luận</button>
-                    <button type="button" onClick={() => openProgress(t)} className="px-2.5 py-1 rounded-lg bg-[#E8F1FE] text-[#1D4ED8] font-semibold">Cập nhật</button>
-                    {isManagerOrAdmin && t.trang_thai === 'CHO_KIEM_DUYET' && <button type="button" onClick={() => setReviewTask(t)} className="px-2.5 py-1 rounded-lg bg-[#16A34A] text-white font-semibold">Nghiệm thu</button>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
+                <tr><th className="px-4 py-3.5">Công việc</th><th className="px-3 py-3.5">Ưu tiên</th><th className="px-3 py-3.5">Deadline</th><th className="px-3 py-3.5">Trạng thái</th><th className="px-3 py-3.5 text-right">Tiến độ</th><th className="px-4 py-3.5 text-right">Thao tác</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {listPagination.pagedItems.map((t) => (
+                  <tr key={t.ma_cong_viec} className="hover:bg-blue-50/30">
+                    <td className="px-4 py-3"><div className="font-bold text-[#0F172A]">{t.ten_cong_viec}</div><div className="text-[11px] text-slate-400">{t.ma_cong_viec}</div></td>
+                    <td className="px-3 py-3"><PriorityBadge priority={t.muc_do_uu_tien} /></td>
+                    <td className="px-3 py-3 text-slate-600">{t.deadline.slice(0, 10)}</td>
+                    <td className="px-3 py-3"><TaskStatusBadge status={t.trang_thai} /></td>
+                    <td className="px-3 py-3 text-right font-bold text-[#1D7AFC]">{t.phan_tram_hoan_thanh}%</td>
+                    <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                      <button type="button" onClick={() => setCommentTask(t)} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold inline-flex items-center gap-1"><MessageSquare className="w-3 h-3" /> Thảo luận</button>
+                      <button type="button" onClick={() => openProgress(t)} className="px-2.5 py-1 rounded-lg bg-[#E8F1FE] text-[#1D4ED8] font-semibold">Cập nhật</button>
+                      {isManagerOrAdmin && t.trang_thai === 'CHO_KIEM_DUYET' && <button type="button" onClick={() => setReviewTask(t)} className="px-2.5 py-1 rounded-lg bg-[#16A34A] text-white font-semibold">Nghiệm thu</button>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            page={listPagination.page}
+            pageSize={listPagination.pageSize}
+            totalItems={listPagination.totalItems}
+            onPageChange={listPagination.setPage}
+            itemLabel="công việc"
+          />
         </div>
       )}
 
       {view === 'kanban' && <WorkspaceKanban tasks={filteredTasks} isManagerOrAdmin={isManagerOrAdmin} onOpenProgress={openProgress} onOpenComment={setCommentTask} onOpenReview={setReviewTask} />}
 
       {view === 'calendar' && (
-        <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {[...filteredTasks].sort((a, b) => a.deadline.localeCompare(b.deadline)).map((t) => (
-            <div key={t.ma_cong_viec} onClick={() => setCommentTask(t)} className="p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-blue-50/40 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-[#1D7AFC]">{t.deadline.slice(0, 10)}</div>
-                <div className="text-sm font-bold text-[#0F172A] truncate">{t.ten_cong_viec}</div>
+        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-hidden">
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {calendarPagination.pagedItems.map((t) => (
+              <div key={t.ma_cong_viec} onClick={() => setCommentTask(t)} className="p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-blue-50/40 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#1D7AFC]">{t.deadline.slice(0, 10)}</div>
+                  <div className="text-sm font-bold text-[#0F172A] truncate">{t.ten_cong_viec}</div>
+                </div>
+                <TaskStatusBadge status={t.trang_thai} />
               </div>
-              <TaskStatusBadge status={t.trang_thai} />
-            </div>
-          ))}
+            ))}
+          </div>
+          <PaginationBar
+            page={calendarPagination.page}
+            pageSize={calendarPagination.pageSize}
+            totalItems={calendarPagination.totalItems}
+            onPageChange={calendarPagination.setPage}
+            itemLabel="công việc"
+          />
         </div>
       )}
 

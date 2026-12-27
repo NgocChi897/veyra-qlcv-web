@@ -16,7 +16,7 @@ requestsRouter.patch('/:id', validateBody(updateRequestSchema), ctrl.update);
 requestsRouter.delete('/:id', ctrl.cancel);
 requestsRouter.post(
   '/:id/intake',
-  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.GIAM_DOC, VaiTroHeThong.TRUONG_PHONG]),
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
   validateBody(intakeDecisionSchema),
   ctrl.intake
 );

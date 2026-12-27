@@ -23,7 +23,14 @@ export const reportIssueSchema = z.object({
   mo_ta_nguyen_nhan: z.string().trim().min(5, 'Vui lòng mô tả nguyên nhân/vướng mắc')
 });
 
-export const createCommentSchema = z.object({
-  ma_cong_viec: z.string().trim().min(1),
-  noi_dung: z.string().trim().min(1, 'Nội dung bình luận không được để trống').max(2000)
-});
+export const createCommentSchema = z
+  .object({
+    ma_cong_viec: z.string().trim().min(1),
+    noi_dung: z.string().trim().max(2000).optional().default(''),
+    tep_dinh_kem_url: z.string().trim().max(500).optional().nullable(),
+    ten_tep: z.string().trim().max(255).optional().nullable(),
+    loai_tep: z.enum(['IMAGE', 'AUDIO', 'FILE']).optional().nullable()
+  })
+  .refine((d) => d.noi_dung.trim().length > 0 || Boolean(d.tep_dinh_kem_url), {
+    message: 'Vui lòng nhập nội dung hoặc đính kèm tệp'
+  });

@@ -127,7 +127,7 @@ export async function updateTaskProgress(
     throw new AppError('Vi phạm BR-11: Công việc chưa có Người phụ trách chính.', 400, 'NO_MAIN_ASSIGNEE');
   }
 
-  if (actor.vai_tro_he_thong === VaiTroHeThong.NHAN_VIEN) {
+  if (actor.vai_tro_he_thong === VaiTroHeThong.THUC_THI) {
     const isAssigned = task.phan_congs.some((p) => p.ma_nguoi_dung === actor.ma_nguoi_dung);
     if (!isAssigned) {
       throw new AppError('Bạn không nằm trong danh sách phân công của công việc này.', 403, 'FORBIDDEN');
@@ -248,8 +248,8 @@ export async function reviewTaskCompletion(
   // Kiểm tra quyền nghiệm thu (BR-12)
   const isManager =
     actor.vai_tro_he_thong === VaiTroHeThong.ADMIN ||
-    actor.vai_tro_he_thong === VaiTroHeThong.GIAM_DOC ||
-    actor.vai_tro_he_thong === VaiTroHeThong.TRUONG_PHONG;
+    actor.vai_tro_he_thong === VaiTroHeThong.LANH_DAO ||
+    actor.vai_tro_he_thong === VaiTroHeThong.DIEU_PHOI;
   const isTaskReviewer = task.phan_congs.some(
     (p) =>
       p.ma_nguoi_dung === actor.ma_nguoi_dung &&
@@ -345,7 +345,7 @@ export async function reportIssue(
     data: {
       ma_dieu_phoi: genCode('DP'),
       nguon_phat_hien:
-        actor.vai_tro_he_thong === VaiTroHeThong.NHAN_VIEN ? NguonPhatHien.NHAN_VIEN : NguonPhatHien.QUAN_LY,
+        actor.vai_tro_he_thong === VaiTroHeThong.THUC_THI ? NguonPhatHien.NHAN_VIEN : NguonPhatHien.QUAN_LY,
       ma_cong_viec: input.ma_cong_viec,
       ma_nguoi_lien_quan: actor.ma_nguoi_dung,
       loai_van_de: input.loai_van_de,
@@ -375,7 +375,13 @@ export async function listTaskComments(ma_cong_viec: string) {
 
 export async function addTaskComment(
   actor: { ma_nguoi_dung: string; vai_tro_he_thong: VaiTroHeThong },
-  input: { ma_cong_viec: string; noi_dung: string }
+  input: {
+    ma_cong_viec: string;
+    noi_dung?: string;
+    tep_dinh_kem_url?: string | null;
+    ten_tep?: string | null;
+    loai_tep?: 'IMAGE' | 'AUDIO' | 'FILE' | null;
+  }
 ) {
   const task = await trackingRepository.findTaskExists(input.ma_cong_viec);
   if (!task) {
@@ -386,7 +392,10 @@ export async function addTaskComment(
     ma_binh_luan: genCode('BL'),
     ma_cong_viec: input.ma_cong_viec,
     ma_nguoi_dung: actor.ma_nguoi_dung,
-    noi_dung: input.noi_dung
+    noi_dung: input.noi_dung ?? '',
+    tep_dinh_kem_url: input.tep_dinh_kem_url ?? null,
+    ten_tep: input.ten_tep ?? null,
+    loai_tep: input.loai_tep ?? null
   });
 
   domainEvents.emitTaskComment(comment);

@@ -2,6 +2,7 @@ import { ApiSuccessResponse, apiClient } from '../../lib/apiClient';
 import type {
   AuditLogItem,
   DepartmentItem,
+  RoleLabelsMap,
   ScheduleItem,
   SystemConfigItem,
   UserProfile,
@@ -70,5 +71,10 @@ export const adminApi = {
 
   async deleteSchedule(maLich: string): Promise<void> {
     await apiClient.delete(`/catalog/schedules/${maLich}`);
+  },
+
+  async updateRoleLabels(labels: RoleLabelsMap): Promise<RoleLabelsMap> {
+    const res = await apiClient.put<ApiSuccessResponse<RoleLabelsMap>>('/catalog/role-labels', labels);
+    return res.data.data;
   }
 };

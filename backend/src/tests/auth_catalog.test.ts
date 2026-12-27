@@ -83,7 +83,7 @@ describe('Phần 3 - Kiểm thử Auth (UC01-UC05), RBAC (BR-01) & Catalog (UC05
       ho_ten: 'Lê Hoàng Nam',
       email: 'nam.lh@qlcv.vn',
       mat_khau_hash: hash,
-      vai_tro_he_thong: VaiTroHeThong.NHAN_VIEN,
+      vai_tro_he_thong: VaiTroHeThong.THUC_THI,
       ma_phong_ban: 'PB-IT',
       trang_thai: TrangThaiTaiKhoan.KHOA
     });
@@ -134,7 +134,7 @@ describe('Phần 3 - Kiểm thử Auth (UC01-UC05), RBAC (BR-01) & Catalog (UC05
       ma_nguoi_dung: 'NV-004',
       email: 'nam.lh@qlcv.vn',
       ho_ten: 'Lê Hoàng Nam',
-      vai_tro_he_thong: VaiTroHeThong.NHAN_VIEN,
+      vai_tro_he_thong: VaiTroHeThong.THUC_THI,
       ma_phong_ban: 'PB-IT',
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     });
@@ -159,7 +159,7 @@ describe('Phần 3 - Kiểm thử Auth (UC01-UC05), RBAC (BR-01) & Catalog (UC05
       ma_nguoi_dung: 'NV-004',
       email: 'nam.lh@qlcv.vn',
       ho_ten: 'Lê Hoàng Nam',
-      vai_tro_he_thong: VaiTroHeThong.NHAN_VIEN,
+      vai_tro_he_thong: VaiTroHeThong.THUC_THI,
       ma_phong_ban: 'PB-IT',
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     });

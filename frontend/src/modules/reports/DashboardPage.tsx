@@ -21,6 +21,7 @@ import {
 import { useAuth } from '../../app/AuthContext';
 import { useSocket } from '../../app/SocketContext';
 import { useToast } from '../../app/ToastContext';
+import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { ACCESS_TOKEN_KEY, ApiSuccessResponse, apiClient, extractApiErrorMessage } from '../../lib/apiClient';
 import type { DashboardSummary } from '../../types/qlcv';
 
@@ -49,7 +50,7 @@ const PROGRESS_BAR_COLORS = [
 ];
 
 export function DashboardPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, getRoleLabel } = useAuth();
   const { lastEventTick } = useSocket();
   const { pushToast } = useToast();
   const [data, setData] = useState<DashboardSummary | null>(null);
@@ -98,6 +99,14 @@ export function DashboardPage() {
       pushToast(extractApiErrorMessage(err), 'error');
     }
   };
+
+  const filteredProjects = (data?.projectProgress ?? []).filter((p) => {
+    if (projectFilter === 'DONE') return p.avgProgress >= 100;
+    if (projectFilter === 'IN_PROGRESS') return p.avgProgress < 100;
+    return true;
+  });
+  const projectPagination = usePagination(filteredProjects, 5);
+  const staffPagination = usePagination(data?.staffPerformance ?? [], 6);
 
   if (loading && !data) {
     return <div className="p-10 text-center text-slate-500 text-sm">Đang tải Dashboard Tổng quan...</div>;
@@ -191,12 +200,6 @@ export function DashboardPage() {
       iconCls: 'bg-[#8B5CF6] text-white'
     }
   ];
-
-  const filteredProjects = (data?.projectProgress ?? []).filter((p) => {
-    if (projectFilter === 'DONE') return p.avgProgress >= 100;
-    if (projectFilter === 'IN_PROGRESS') return p.avgProgress < 100;
-    return true;
-  });
 
   return (
     <div className="space-y-5">
@@ -379,7 +382,7 @@ export function DashboardPage() {
           </div>
 
           <div className="space-y-4">
-            {filteredProjects.map((proj, idx) => {
+            {projectPagination.pagedItems.map((proj, idx) => {
               const hasOverdue = (proj.overdueTasks ?? 0) > 0;
               const statusBadge = hasOverdue
                 ? { text: 'Quá hạn', cls: 'bg-[#FEE2E2] text-[#DC2626]' }
@@ -420,6 +423,14 @@ export function DashboardPage() {
               </div>
             )}
           </div>
+          <PaginationBar
+            page={projectPagination.page}
+            pageSize={projectPagination.pageSize}
+            totalItems={projectPagination.totalItems}
+            onPageChange={projectPagination.setPage}
+            itemLabel="dự án"
+            className="mt-4 rounded-xl border border-slate-100"
+          />
         </div>
       </div>
 
@@ -446,7 +457,7 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(data?.staffPerformance ?? []).map((st) => {
+                {staffPagination.pagedItems.map((st) => {
                   const onTimePct =
                     st.so_viec_phu_trach > 0
                       ? ((st.hoan_thanh_dung_han / st.so_viec_phu_trach) * 100).toFixed(1)
@@ -460,7 +471,7 @@ export function DashboardPage() {
                           </div>
                           <div>
                             <div className="font-semibold text-[#0F172A]">{st.ho_ten}</div>
-                            <div className="text-[10px] text-slate-400">{st.vai_tro_he_thong}</div>
+                            <div className="text-[10px] text-slate-400">{getRoleLabel(st.vai_tro_he_thong)}</div>
                           </div>
                         </div>
                       </td>
@@ -496,6 +507,13 @@ export function DashboardPage() {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={staffPagination.page}
+            pageSize={staffPagination.pageSize}
+            totalItems={staffPagination.totalItems}
+            onPageChange={staffPagination.setPage}
+            itemLabel="nhân sự"
+          />
         </div>
 
         {/* Recent Activities Feed */}

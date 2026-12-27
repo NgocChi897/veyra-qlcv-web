@@ -113,7 +113,7 @@ export async function checkStaffAvailability(
 }
 
 export async function listAssignments(user: { ma_nguoi_dung: string; vai_tro_he_thong: VaiTroHeThong }) {
-  const isStaffOnly = user.vai_tro_he_thong === VaiTroHeThong.NHAN_VIEN;
+  const isStaffOnly = user.vai_tro_he_thong === VaiTroHeThong.THUC_THI;
   return assignmentsRepository.findAllAssignments(isStaffOnly ? user.ma_nguoi_dung : undefined);
 }
 
@@ -294,7 +294,7 @@ export async function respondToAssignment(
   const pc = await prisma.phanCong.findFirst({ where: { ma_phan_cong, deleted_at: null } });
   if (!pc) throw new AppError('Không tìm thấy phân công.', 404, 'ASSIGNMENT_NOT_FOUND');
 
-  if (actor.vai_tro_he_thong === VaiTroHeThong.NHAN_VIEN && pc.ma_nguoi_dung !== actor.ma_nguoi_dung) {
+  if (actor.vai_tro_he_thong === VaiTroHeThong.THUC_THI && pc.ma_nguoi_dung !== actor.ma_nguoi_dung) {
     throw new AppError('Bạn chỉ được xác nhận phân công của chính mình.', 403, 'FORBIDDEN');
   }
 

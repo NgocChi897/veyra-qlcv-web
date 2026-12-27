@@ -5,7 +5,12 @@ import {
   apiClient,
   USER_STORAGE_KEY
 } from '../lib/apiClient';
-import type { UserProfile } from '../types/qlcv';
+import {
+  DEFAULT_ROLE_LABELS,
+  RoleLabelsMap,
+  UserProfile,
+  VaiTroHeThong
+} from '../types/qlcv';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -13,6 +18,10 @@ interface AuthContextValue {
   loading: boolean;
   isManagerOrAdmin: boolean;
   isAdmin: boolean;
+  isLeader: boolean;
+  roleLabels: RoleLabelsMap;
+  getRoleLabel: (role?: VaiTroHeThong | string | null) => string;
+  refreshRoleLabels: () => Promise<void>;
   login: (email: string, matKhau: string) => Promise<void>;
   register: (payload: {
     ho_ten: string;
@@ -40,6 +49,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   });
   const [loading, setLoading] = useState<boolean>(Boolean(token));
+  const [roleLabels, setRoleLabels] = useState<RoleLabelsMap>(DEFAULT_ROLE_LABELS);
+
+  const refreshRoleLabels = useCallback(async () => {
+    try {
+      const res = await apiClient.get<ApiSuccessResponse<RoleLabelsMap>>('/public/role-labels');
+      if (res.data?.data) {
+        setRoleLabels({ ...DEFAULT_ROLE_LABELS, ...res.data.data });
+      }
+    } catch {
+      // keep default role labels on network error
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshRoleLabels();
+  }, [refreshRoleLabels]);
+
+  const getRoleLabel = useCallback(
+    (role?: VaiTroHeThong | string | null): string => {
+      if (!role) return '';
+      if (role in roleLabels) {
+        return roleLabels[role as VaiTroHeThong];
+      }
+      return String(role);
+    },
+    [roleLabels]
+  );
 
   const refreshProfile = useCallback(async () => {
     const storedToken = localStorage.getItem(ACCESS_TOKEN_KEY);
@@ -103,10 +139,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const isAdmin = user?.vai_tro_he_thong === 'ADMIN';
+  const isLeader = user?.vai_tro_he_thong === 'LANH_DAO';
   const isManagerOrAdmin =
     user?.vai_tro_he_thong === 'ADMIN' ||
-    user?.vai_tro_he_thong === 'GIAM_DOC' ||
-    user?.vai_tro_he_thong === 'TRUONG_PHONG';
+    user?.vai_tro_he_thong === 'LANH_DAO' ||
+    user?.vai_tro_he_thong === 'DIEU_PHOI';
 
   return (
     <AuthContext.Provider
@@ -116,6 +153,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isManagerOrAdmin,
         isAdmin,
+        isLeader,
+        roleLabels,
+        getRoleLabel,
+        refreshRoleLabels,
         login,
         register,
         logout,

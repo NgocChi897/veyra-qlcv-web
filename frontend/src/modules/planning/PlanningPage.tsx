@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useSocket } from '../../app/SocketContext';
 import { useToast } from '../../app/ToastContext';
+import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { PriorityBadge, TaskStatusBadge } from '../../components/StatusBadge';
 import { TaskCommentsModal } from '../../components/TaskCommentsModal';
 import { extractApiErrorMessage } from '../../lib/apiClient';
@@ -168,6 +169,7 @@ export function PlanningPage() {
   for (const orphan of filteredTasks) {
     if (!orderedTasks.some((x) => x.ma_cong_viec === orphan.ma_cong_viec)) orderedTasks.push(orphan);
   }
+  const wbsPagination = usePagination(orderedTasks, 10);
 
   const kpiCards = [
     { label: 'Tổng Dự án', value: projects.length, sub: 'Đang quản lý', subCls: 'text-[#15803D]', cardCls: 'bg-gradient-to-b from-[#F0F7FF] to-[#E3EEFF] border-[#CFE1FF]', icon: Folder, iconCls: 'bg-[#1D7AFC] text-white' },
@@ -268,47 +270,56 @@ export function PlanningPage() {
       </div>
 
       {tab === 'wbs' ? (
-        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-[0_6px_24px_-6px_rgba(15,49,138,0.08)] overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
-              <tr>
-                <th className="px-4 py-3.5 w-12">#</th>
-                <th className="px-4 py-3.5">Công việc (Cấu trúc WBS)</th>
-                <th className="px-3 py-3.5">Cấp độ</th>
-                <th className="px-3 py-3.5">Ưu tiên</th>
-                <th className="px-3 py-3.5">Thời hạn (Start → Deadline)</th>
-                <th className="px-3 py-3.5">Trạng thái</th>
-                <th className="px-3 py-3.5 text-right">Tiến độ</th>
-                <th className="px-4 py-3.5 text-right">Thảo luận</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {orderedTasks.map((t, idx) => (
-                <tr key={t.ma_cong_viec} className="hover:bg-blue-50/30">
-                  <td className="px-4 py-3 text-slate-400 font-medium">{idx + 1}</td>
-                  <td className="px-4 py-3">
-                    <div className={`font-semibold text-[#0F172A] flex items-center gap-2 ${t.ma_cong_viec_cha ? 'pl-6 border-l-2 border-blue-300' : ''}`}>
-                      {t.cap_do === 'MILESTONE' && <Flag className="w-3.5 h-3.5 text-sky-600" />}
-                      <span>{t.ten_cong_viec}</span>
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      {t.ma_cong_viec} • {t.du_an?.ten_du_an ?? 'Độc lập'} • {t.duration_ngay} ngày ({t.gio_du_kien_kh}h KH)
-                    </div>
-                  </td>
-                  <td className="px-3 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">{t.cap_do}</span></td>
-                  <td className="px-3 py-3"><PriorityBadge priority={t.muc_do_uu_tien} /></td>
-                  <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{t.ngay_bat_dau_kh.slice(0, 10)} → {t.deadline.slice(0, 10)}</td>
-                  <td className="px-3 py-3"><TaskStatusBadge status={t.trang_thai} /></td>
-                  <td className="px-3 py-3 text-right font-bold text-[#1D7AFC]">{t.phan_tram_hoan_thanh}%</td>
-                  <td className="px-4 py-3 text-right">
-                    <button type="button" onClick={() => setCommentTask(t)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 font-semibold">
-                      <MessageSquare className="w-3.5 h-3.5" /> Thảo luận
-                    </button>
-                  </td>
+        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-[0_6px_24px_-6px_rgba(15,49,138,0.08)] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
+                <tr>
+                  <th className="px-4 py-3.5 w-12">#</th>
+                  <th className="px-4 py-3.5">Công việc (Cấu trúc WBS)</th>
+                  <th className="px-3 py-3.5">Cấp độ</th>
+                  <th className="px-3 py-3.5">Ưu tiên</th>
+                  <th className="px-3 py-3.5">Thời hạn (Start → Deadline)</th>
+                  <th className="px-3 py-3.5">Trạng thái</th>
+                  <th className="px-3 py-3.5 text-right">Tiến độ</th>
+                  <th className="px-4 py-3.5 text-right">Thảo luận</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {wbsPagination.pagedItems.map((t, idx) => (
+                  <tr key={t.ma_cong_viec} className="hover:bg-blue-50/30">
+                    <td className="px-4 py-3 text-slate-400 font-medium">{(wbsPagination.page - 1) * wbsPagination.pageSize + idx + 1}</td>
+                    <td className="px-4 py-3">
+                      <div className={`font-semibold text-[#0F172A] flex items-center gap-2 ${t.ma_cong_viec_cha ? 'pl-6 border-l-2 border-blue-300' : ''}`}>
+                        {t.cap_do === 'MILESTONE' && <Flag className="w-3.5 h-3.5 text-sky-600" />}
+                        <span>{t.ten_cong_viec}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        {t.ma_cong_viec} • {t.du_an?.ten_du_an ?? 'Độc lập'} • {t.duration_ngay} ngày ({t.gio_du_kien_kh}h KH)
+                      </div>
+                    </td>
+                    <td className="px-3 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">{t.cap_do}</span></td>
+                    <td className="px-3 py-3"><PriorityBadge priority={t.muc_do_uu_tien} /></td>
+                    <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{t.ngay_bat_dau_kh.slice(0, 10)} → {t.deadline.slice(0, 10)}</td>
+                    <td className="px-3 py-3"><TaskStatusBadge status={t.trang_thai} /></td>
+                    <td className="px-3 py-3 text-right font-bold text-[#1D7AFC]">{t.phan_tram_hoan_thanh}%</td>
+                    <td className="px-4 py-3 text-right">
+                      <button type="button" onClick={() => setCommentTask(t)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 font-semibold">
+                        <MessageSquare className="w-3.5 h-3.5" /> Thảo luận
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            page={wbsPagination.page}
+            pageSize={wbsPagination.pageSize}
+            totalItems={wbsPagination.totalItems}
+            onPageChange={wbsPagination.setPage}
+            itemLabel="công việc"
+          />
         </div>
       ) : (
         <PlanningGantt tasks={orderedTasks} ganttScale={ganttScale} zoomFactor={zoomFactor} todayIso={todayIso} onSelectTask={setCommentTask} />

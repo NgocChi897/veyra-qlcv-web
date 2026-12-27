@@ -111,6 +111,75 @@ export async function createDepartment(adminId: string, input: { ma_phong_ban: s
   return pb;
 }
 
+export const DEFAULT_ROLE_LABELS: Record<VaiTroHeThong, string> = {
+  ADMIN: 'Quản trị Hệ thống',
+  LANH_DAO: 'Lãnh đạo',
+  DIEU_PHOI: 'Điều phối viên',
+  THUC_THI: 'Người thực thi',
+  NGUOI_YEU_CAU: 'Người yêu cầu'
+};
+
+const ROLE_CONFIG_KEY_MAP: Record<VaiTroHeThong, string> = {
+  ADMIN: 'ROLE_LABEL_ADMIN',
+  LANH_DAO: 'ROLE_LABEL_LANH_DAO',
+  DIEU_PHOI: 'ROLE_LABEL_DIEU_PHOI',
+  THUC_THI: 'ROLE_LABEL_THUC_THI',
+  NGUOI_YEU_CAU: 'ROLE_LABEL_NGUOI_YEU_CAU'
+};
+
+export async function getRoleLabels(): Promise<Record<VaiTroHeThong, string>> {
+  const keys = Object.values(ROLE_CONFIG_KEY_MAP);
+  const rows = await prisma.cauHinhHeThong.findMany({
+    where: { ma_cau_hinh: { in: keys } }
+  });
+  const byKey = new Map(rows.map((r) => [r.ma_cau_hinh, r.gia_tri]));
+  return {
+    ADMIN: byKey.get(ROLE_CONFIG_KEY_MAP.ADMIN) || DEFAULT_ROLE_LABELS.ADMIN,
+    LANH_DAO: byKey.get(ROLE_CONFIG_KEY_MAP.LANH_DAO) || DEFAULT_ROLE_LABELS.LANH_DAO,
+    DIEU_PHOI: byKey.get(ROLE_CONFIG_KEY_MAP.DIEU_PHOI) || DEFAULT_ROLE_LABELS.DIEU_PHOI,
+    THUC_THI: byKey.get(ROLE_CONFIG_KEY_MAP.THUC_THI) || DEFAULT_ROLE_LABELS.THUC_THI,
+    NGUOI_YEU_CAU: byKey.get(ROLE_CONFIG_KEY_MAP.NGUOI_YEU_CAU) || DEFAULT_ROLE_LABELS.NGUOI_YEU_CAU
+  };
+}
+
+export async function updateRoleLabels(
+  adminId: string,
+  labels: Record<VaiTroHeThong, string>
+): Promise<Record<VaiTroHeThong, string>> {
+  const entries = (Object.keys(ROLE_CONFIG_KEY_MAP) as VaiTroHeThong[]).map((role) => ({
+    role,
+    key: ROLE_CONFIG_KEY_MAP[role],
+    val: labels[role].trim()
+  }));
+
+  await prisma.$transaction(
+    entries.map((e) =>
+      prisma.cauHinhHeThong.upsert({
+        where: { ma_cau_hinh: e.key },
+        update: { gia_tri: e.val },
+        create: {
+          ma_cau_hinh: e.key,
+          ten_tham_so: `Tên hiển thị vai trò ${e.role}`,
+          gia_tri: e.val,
+          kieu_du_lieu: 'STRING',
+          mo_ta: 'Tên hiển thị tùy chỉnh theo đơn vị sử dụng'
+        }
+      })
+    )
+  );
+
+  await writeAuditLog({
+    ma_nguoi_dung: adminId,
+    vai_tro: 'ADMIN',
+    hanh_dong: 'Cập nhật tên hiển thị vai trò theo đơn vị',
+    bang_tac_dong: 'cau_hinh_he_thong',
+    ma_ban_ghi: 'ROLE_LABELS',
+    du_lieu_moi: labels
+  });
+
+  return getRoleLabels();
+}
+
 export async function updateConfigValue(adminId: string, maCauHinh: string, giaTri: string) {
   const updated = await prisma.cauHinhHeThong.update({
     where: { ma_cau_hinh: maCauHinh },
@@ -145,13 +214,13 @@ export async function createSchedule(
     throw new AppError('Khoảng ngày lịch làm việc không hợp lệ.', 400, 'INVALID_DATE_RANGE');
   }
 
-  if (input.pham_vi === PhamViLich.TOAN_CONG_TY && actor.vai_tro_he_thong !== VaiTroHeThong.ADMIN && actor.vai_tro_he_thong !== VaiTroHeThong.TRUONG_PHONG) {
-    throw new AppError('Chỉ Admin hoặc Trưởng phòng được tạo lịch toàn công ty.', 403, 'FORBIDDEN');
+  if (input.pham_vi === PhamViLich.TOAN_CONG_TY && actor.vai_tro_he_thong !== VaiTroHeThong.ADMIN && actor.vai_tro_he_thong !== VaiTroHeThong.DIEU_PHOI) {
+    throw new AppError('Chỉ Quản trị hoặc Điều phối viên được tạo lịch toàn đơn vị.', 403, 'FORBIDDEN');
   }
 
   const targetUser = input.pham_vi === PhamViLich.TOAN_CONG_TY ? null : (input.ma_nguoi_dung || actor.ma_nguoi_dung);
-  if (actor.vai_tro_he_thong === VaiTroHeThong.NHAN_VIEN && targetUser !== actor.ma_nguoi_dung) {
-    throw new AppError('Nhân viên chỉ được đăng ký lịch nghỉ phép/tăng ca cho chính mình.', 403, 'FORBIDDEN');
+  if (actor.vai_tro_he_thong === VaiTroHeThong.THUC_THI && targetUser !== actor.ma_nguoi_dung) {
+    throw new AppError('Người thực thi chỉ được đăng ký lịch nghỉ phép/tăng ca cho chính mình.', 403, 'FORBIDDEN');
   }
 
   return prisma.lichLamViecNgayNghi.create({
@@ -189,7 +258,7 @@ export async function deleteSchedule(
     throw new AppError('Không tìm thấy lịch làm việc/ngày nghỉ.', 404, 'SCHEDULE_NOT_FOUND');
   }
   if (
-    actor.vai_tro_he_thong === VaiTroHeThong.NHAN_VIEN &&
+    actor.vai_tro_he_thong === VaiTroHeThong.THUC_THI &&
     existing.ma_nguoi_dung !== actor.ma_nguoi_dung
   ) {
     throw new AppError('Bạn chỉ có thể xóa lịch cá nhân của chính mình.', 403, 'FORBIDDEN');

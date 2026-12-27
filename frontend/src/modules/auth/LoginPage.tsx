@@ -21,18 +21,25 @@ import {
 import { useAuth } from '../../app/AuthContext';
 import { useToast } from '../../app/ToastContext';
 import { extractApiErrorMessage } from '../../lib/apiClient';
+import type { VaiTroHeThong } from '../../types/qlcv';
+import { GuestFooter } from '../public/components/GuestFooter';
 import { ForgotPasswordModal } from './components/ForgotPasswordModal';
 
-const DEV_ACCOUNTS = [
-  { label: 'Admin', email: 'admin@qlcv.vn', icon: Shield, cls: 'bg-[#FFF1F2] border-[#FECDD3] text-[#DC2626]' },
-  { label: 'Giám đốc', email: 'giamdoc@qlcv.vn', icon: User, cls: 'bg-[#EFF6FF] border-[#C7DCFF] text-[#1D4ED8]' },
-  { label: 'Trưởng phòng', email: 'truongphong.it@qlcv.vn', icon: Users, cls: 'bg-[#EEFCF4] border-[#BCEFD2] text-[#15803D]' },
-  { label: 'Nhân viên', email: 'nam.lh@qlcv.vn', icon: User, cls: 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]' },
-  { label: 'Người yêu cầu', email: 'yeucau@qlcv.vn', icon: UserPlus, cls: 'bg-[#F5F3FF] border-[#DDD6FE] text-[#7C3AED]' }
+const DEV_ACCOUNTS: Array<{
+  role: VaiTroHeThong;
+  email: string;
+  icon: typeof Shield;
+  cls: string;
+}> = [
+  { role: 'ADMIN', email: 'admin@qlcv.vn', icon: Shield, cls: 'bg-[#FFF1F2] border-[#FECDD3] text-[#DC2626]' },
+  { role: 'LANH_DAO', email: 'giamdoc@qlcv.vn', icon: User, cls: 'bg-[#EFF6FF] border-[#C7DCFF] text-[#1D4ED8]' },
+  { role: 'DIEU_PHOI', email: 'truongphong.it@qlcv.vn', icon: Users, cls: 'bg-[#EEFCF4] border-[#BCEFD2] text-[#15803D]' },
+  { role: 'THUC_THI', email: 'nam.lh@qlcv.vn', icon: User, cls: 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]' },
+  { role: 'NGUOI_YEU_CAU', email: 'yeucau@qlcv.vn', icon: UserPlus, cls: 'bg-[#F5F3FF] border-[#DDD6FE] text-[#7C3AED]' }
 ];
 
 export function LoginPage() {
-  const { login, register } = useAuth();
+  const { login, register, getRoleLabel } = useAuth();
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
@@ -261,7 +268,7 @@ export function LoginPage() {
                       >
                         <Icon className="w-4 h-4" />
                         <span className="text-[9px] font-bold leading-tight text-center">
-                          {acc.label}
+                          {getRoleLabel(acc.role)}
                         </span>
                       </button>
                     );
@@ -362,15 +369,14 @@ export function LoginPage() {
       </main>
 
       {/* Footer */}
-      <footer className="w-full bg-[#091E42] text-slate-200 py-4 px-4 sm:px-8 text-xs relative z-10 border-t border-white/10">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-sky-300" />
-            <span>Bảo mật thông tin • An toàn dữ liệu • Đồng hành cùng bạn</span>
-          </div>
-          <span className="font-semibold">VEYRA © 2026. All rights reserved.</span>
-        </div>
-      </footer>
+      <div className="relative z-10 w-full mt-auto">
+        <GuestFooter
+          onNavigate={(target) => {
+            navigate(`/portal?tab=${target}`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      </div>
       <ForgotPasswordModal open={showForgot} onClose={() => setShowForgot(false)} />
     </div>
   );

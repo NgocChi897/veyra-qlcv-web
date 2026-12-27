@@ -114,7 +114,7 @@ async function seed() {
       ma_phong_ban: 'PB-BGD',
       nhom_chuyen_mon: 'Điều hành chiến lược',
       chuc_vu: 'Giám đốc Điều hành',
-      vai_tro_he_thong: VaiTroHeThong.GIAM_DOC,
+      vai_tro_he_thong: VaiTroHeThong.LANH_DAO,
       gio_lam_chuan_ngay: 8,
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     },
@@ -127,7 +127,7 @@ async function seed() {
       ma_phong_ban: 'PB-IT',
       nhom_chuyen_mon: 'Quản trị Dự án IT',
       chuc_vu: 'Trưởng phòng Công nghệ',
-      vai_tro_he_thong: VaiTroHeThong.TRUONG_PHONG,
+      vai_tro_he_thong: VaiTroHeThong.DIEU_PHOI,
       gio_lam_chuan_ngay: 8,
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     },
@@ -140,7 +140,7 @@ async function seed() {
       ma_phong_ban: 'PB-IT',
       nhom_chuyen_mon: 'Backend & Database',
       chuc_vu: 'Chuyên viên Lập trình',
-      vai_tro_he_thong: VaiTroHeThong.NHAN_VIEN,
+      vai_tro_he_thong: VaiTroHeThong.THUC_THI,
       gio_lam_chuan_ngay: 8,
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     },
@@ -153,7 +153,7 @@ async function seed() {
       ma_phong_ban: 'PB-IT',
       nhom_chuyen_mon: 'BA & Kiểm thử QA',
       chuc_vu: 'Chuyên viên Kiểm thử QA',
-      vai_tro_he_thong: VaiTroHeThong.NHAN_VIEN,
+      vai_tro_he_thong: VaiTroHeThong.THUC_THI,
       gio_lam_chuan_ngay: 8,
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     },

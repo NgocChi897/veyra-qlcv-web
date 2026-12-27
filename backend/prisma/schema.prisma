@@ -13,9 +13,9 @@ datasource db {
 
 enum VaiTroHeThong {
   ADMIN
-  GIAM_DOC
-  TRUONG_PHONG
-  NHAN_VIEN
+  LANH_DAO
+  DIEU_PHOI
+  THUC_THI
   NGUOI_YEU_CAU
 }
 
@@ -179,7 +179,7 @@ model NguoiDung {
   ma_phong_ban       String?           @db.VarChar(30)
   nhom_chuyen_mon    String?           @db.VarChar(120)
   chuc_vu            String?           @db.VarChar(120)
-  vai_tro_he_thong   VaiTroHeThong     @default(NHAN_VIEN)
+  vai_tro_he_thong   VaiTroHeThong     @default(THUC_THI)
   gio_lam_chuan_ngay Float             @default(8)
   trang_thai         TrangThaiTaiKhoan @default(HOAT_DONG)
   created_at         DateTime          @default(now())
@@ -334,12 +334,15 @@ model YeuCauCongViec {
 }
 
 model BinhLuanCongViec {
-  ma_binh_luan   String   @id @db.VarChar(40)
-  ma_cong_viec   String   @db.VarChar(30)
-  ma_nguoi_dung  String   @db.VarChar(30)
-  noi_dung       String   @db.Text
-  ngay_tao       DateTime @default(now())
-  deleted_at     DateTime?
+  ma_binh_luan     String    @id @db.VarChar(40)
+  ma_cong_viec     String    @db.VarChar(30)
+  ma_nguoi_dung    String    @db.VarChar(30)
+  noi_dung         String    @db.Text
+  tep_dinh_kem_url String?   @db.VarChar(500)
+  ten_tep          String?   @db.VarChar(255)
+  loai_tep         String?   @db.VarChar(20)
+  ngay_tao         DateTime  @default(now())
+  deleted_at       DateTime?
 
   cong_viec  CongViec  @relation(fields: [ma_cong_viec], references: [ma_cong_viec], onDelete: Cascade)
   nguoi_dung NguoiDung @relation(fields: [ma_nguoi_dung], references: [ma_nguoi_dung], onDelete: Cascade)

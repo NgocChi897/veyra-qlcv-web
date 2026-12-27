@@ -106,8 +106,8 @@ export async function updateOrCancelRequest(
 
   const isManager =
     user.vai_tro_he_thong === VaiTroHeThong.ADMIN ||
-    user.vai_tro_he_thong === VaiTroHeThong.GIAM_DOC ||
-    user.vai_tro_he_thong === VaiTroHeThong.TRUONG_PHONG;
+    user.vai_tro_he_thong === VaiTroHeThong.LANH_DAO ||
+    user.vai_tro_he_thong === VaiTroHeThong.DIEU_PHOI;
 
   if (!isManager) {
     if (existing.ma_nguoi_yeu_cau !== user.ma_nguoi_dung) {

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Building2,
+  CalendarDays,
   Camera,
   Eye,
   EyeOff,
@@ -8,25 +9,19 @@ import {
   Lock,
   Mail,
   PenLine,
+  Plus,
   RefreshCw,
   Save,
+  Trash2,
   User
 } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
 import { useToast } from '../../app/ToastContext';
-import { apiClient, extractApiErrorMessage } from '../../lib/apiClient';
-import type { VaiTroHeThong } from '../../types/qlcv';
-
-const ROLE_LABELS: Record<VaiTroHeThong, string> = {
-  ADMIN: 'Quản trị viên',
-  GIAM_DOC: 'Giám đốc',
-  TRUONG_PHONG: 'Trưởng phòng',
-  NHAN_VIEN: 'Nhân viên',
-  NGUOI_YEU_CAU: 'Người yêu cầu'
-};
+import { ApiSuccessResponse, apiClient, extractApiErrorMessage } from '../../lib/apiClient';
+import type { ScheduleItem } from '../../types/qlcv';
 
 export function ProfilePage() {
-  const { user, refreshProfile } = useAuth();
+  const { user, refreshProfile, getRoleLabel } = useAuth();
   const { pushToast } = useToast();
 
   const [hoTen, setHoTen] = useState(user?.ho_ten ?? '');
@@ -39,6 +34,67 @@ export function ProfilePage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [savingInfo, setSavingInfo] = useState(false);
   const [savingPass, setSavingPass] = useState(false);
+
+  const [mySchedules, setMySchedules] = useState<ScheduleItem[]>([]);
+  const [loaiNgay, setLoaiNgay] = useState<'NGHI_PHEP' | 'CONG_TAC' | 'TANG_CA'>('NGHI_PHEP');
+  const [tuNgay, setTuNgay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [denNgay, setDenNgay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [ghiChuLich, setGhiChuLich] = useState('');
+  const [savingSchedule, setSavingSchedule] = useState(false);
+
+  const isInternal = Boolean(user && user.vai_tro_he_thong !== 'NGUOI_YEU_CAU');
+
+  const loadMySchedules = useCallback(async () => {
+    if (!user || user.vai_tro_he_thong === 'NGUOI_YEU_CAU') return;
+    try {
+      const res = await apiClient.get<ApiSuccessResponse<ScheduleItem[]>>('/catalog/schedules');
+      setMySchedules(
+        res.data.data.filter(
+          (s) => s.pham_vi === 'TOAN_CONG_TY' || s.ma_nguoi_dung === user.ma_nguoi_dung
+        )
+      );
+    } catch {
+      // ignore non-critical schedule fetch error
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void loadMySchedules();
+  }, [loadMySchedules]);
+
+  const handleCreateMySchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSavingSchedule(true);
+    try {
+      await apiClient.post('/catalog/schedules', {
+        pham_vi: 'CA_NHAN',
+        ma_nguoi_dung: user.ma_nguoi_dung,
+        loai_ngay: loaiNgay,
+        tu_ngay: tuNgay,
+        den_ngay: denNgay,
+        gio_dieu_chinh_ngay: loaiNgay === 'TANG_CA' ? 2 : -8,
+        ghi_chu: ghiChuLich.trim() || null
+      });
+      pushToast('Đã đăng ký lịch cá nhân thành công', 'success');
+      setGhiChuLich('');
+      void loadMySchedules();
+    } catch (err) {
+      pushToast(extractApiErrorMessage(err), 'error');
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
+  const handleDeleteMySchedule = async (maLich: string) => {
+    try {
+      await apiClient.delete(`/catalog/schedules/${maLich}`);
+      pushToast('Đã xóa lịch cá nhân', 'info');
+      void loadMySchedules();
+    } catch (err) {
+      pushToast(extractApiErrorMessage(err), 'error');
+    }
+  };
 
   const initials = (user?.ho_ten ?? 'U')
     .split(' ')
@@ -150,8 +206,8 @@ export function ProfilePage() {
                   <User className="w-3.5 h-3.5 text-[#0B3B8C] shrink-0" />
                   <span>
                     {user?.vai_tro_he_thong
-                      ? ROLE_LABELS[user.vai_tro_he_thong]
-                      : 'Nhân viên'}
+                      ? getRoleLabel(user.vai_tro_he_thong)
+                      : 'Người thực thi'}
                   </span>
                 </div>
                 <div className="flex items-center justify-center sm:justify-start gap-2">
@@ -337,6 +393,115 @@ export function ProfilePage() {
           </div>
         </div>
       </form>
+
+      {isInternal && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_10px_28px_-10px_rgba(12,43,100,0.12)] overflow-hidden">
+          <div className="bg-gradient-to-r from-[#0C2B64] via-[#0B3B8C] to-[#0A2558] text-white px-5 py-3 flex items-center gap-2.5 font-extrabold text-sm">
+            <CalendarDays className="w-4 h-4 text-sky-200 shrink-0" />
+            <span>Đăng ký Lịch nghỉ phép / Công tác cá nhân</span>
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-5 text-xs">
+            <form
+              onSubmit={(e) => void handleCreateMySchedule(e)}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
+            >
+              <div>
+                <label className="block font-bold text-[#0C2B64] mb-1.5">Loại lịch</label>
+                <select
+                  value={loaiNgay}
+                  onChange={(e) =>
+                    setLoaiNgay(e.target.value as 'NGHI_PHEP' | 'CONG_TAC' | 'TANG_CA')
+                  }
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-[#0C2B64] font-semibold"
+                >
+                  <option value="NGHI_PHEP">Nghỉ phép</option>
+                  <option value="CONG_TAC">Công tác</option>
+                  <option value="TANG_CA">Tăng ca</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-[#0C2B64] mb-1.5">Từ ngày → Đến ngày</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="date"
+                    required
+                    value={tuNgay}
+                    onChange={(e) => setTuNgay(e.target.value)}
+                    className="w-1/2 rounded-xl border border-slate-200 bg-slate-50/50 px-2 py-2.5 text-[#0C2B64]"
+                  />
+                  <input
+                    type="date"
+                    required
+                    value={denNgay}
+                    onChange={(e) => setDenNgay(e.target.value)}
+                    className="w-1/2 rounded-xl border border-slate-200 bg-slate-50/50 px-2 py-2.5 text-[#0C2B64]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold text-[#0C2B64] mb-1.5">Lý do / Ghi chú</label>
+                <input
+                  value={ghiChuLich}
+                  onChange={(e) => setGhiChuLich(e.target.value)}
+                  placeholder="VD: Nghỉ phép năm, đi công tác..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-[#0C2B64]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingSchedule}
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FB923C] to-[#EA580C] hover:from-[#EA580C] hover:to-[#C2410C] text-white font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{savingSchedule ? 'Đang lưu...' : 'Đăng ký lịch'}</span>
+              </button>
+            </form>
+
+            {mySchedules.length > 0 && (
+              <div className="border border-slate-100 rounded-xl overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
+                    <tr>
+                      <th className="px-4 py-2.5">Phạm vi</th>
+                      <th className="px-4 py-2.5">Loại</th>
+                      <th className="px-4 py-2.5">Thời gian</th>
+                      <th className="px-4 py-2.5">Ghi chú</th>
+                      <th className="px-4 py-2.5 text-right">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {mySchedules.map((s) => (
+                      <tr key={s.ma_lich}>
+                        <td className="px-4 py-2.5 font-semibold text-[#0C2B64]">
+                          {s.pham_vi === 'TOAN_CONG_TY' ? 'Toàn đơn vị' : 'Cá nhân'}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold text-[#1D7AFC]">{s.loai_ngay}</td>
+                        <td className="px-4 py-2.5 text-slate-600">
+                          {s.tu_ngay.slice(0, 10)} → {s.den_ngay.slice(0, 10)}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-600">{s.ghi_chu ?? '—'}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          {s.pham_vi === 'CA_NHAN' && s.ma_nguoi_dung === user?.ma_nguoi_dung && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteMySchedule(s.ma_lich)}
+                              className="p-1.5 rounded-lg hover:bg-red-50 text-red-600 inline-flex"
+                              title="Xóa lịch cá nhân"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

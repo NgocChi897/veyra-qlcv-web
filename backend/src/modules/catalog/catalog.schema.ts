@@ -37,3 +37,11 @@ export const createScheduleSchema = z.object({
 export const updateConfigSchema = z.object({
   gia_tri: z.string().trim().min(1)
 });
+
+export const updateRoleLabelsSchema = z.object({
+  ADMIN: z.string().trim().min(2).max(50),
+  LANH_DAO: z.string().trim().min(2).max(50),
+  DIEU_PHOI: z.string().trim().min(2).max(50),
+  THUC_THI: z.string().trim().min(2).max(50),
+  NGUOI_YEU_CAU: z.string().trim().min(2).max(50)
+});

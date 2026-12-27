@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FolderKanban,
   GitFork,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -20,13 +21,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../app/AuthContext';
 import { useSocket } from '../app/SocketContext';
-import type { VaiTroHeThong } from '../types/qlcv';
+import { AdminFooter } from './AdminFooter';
 
 interface NavItem {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   managerOnly?: boolean;
+  leaderOnly?: boolean;
   adminOnly?: boolean;
   hideForRequester?: boolean;
 }
@@ -38,16 +40,9 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/assignments', label: 'Giao việc RACI', icon: UserCheck, managerOnly: true },
   { to: '/workspace', label: 'Không gian Thực thi', icon: FolderKanban, hideForRequester: true },
   { to: '/coordination', label: 'Điều phối & SLA', icon: ShieldAlert, managerOnly: true },
+  { to: '/audit-logs', label: 'Nhật ký Hệ thống', icon: History, leaderOnly: true },
   { to: '/admin', label: 'Quản trị Hệ thống', icon: Settings, adminOnly: true }
 ];
-
-const ROLE_LABEL_MAP: Record<VaiTroHeThong, string> = {
-  ADMIN: 'Quản trị viên',
-  GIAM_DOC: 'Giám đốc',
-  TRUONG_PHONG: 'Trưởng phòng',
-  NHAN_VIEN: 'Nhân viên',
-  NGUOI_YEU_CAU: 'Người yêu cầu'
-};
 
 function getInitials(name?: string): string {
   if (!name) return 'U';
@@ -57,7 +52,7 @@ function getInitials(name?: string): string {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, isManagerOrAdmin, isAdmin, logout } = useAuth();
+  const { user, isManagerOrAdmin, isAdmin, isLeader, getRoleLabel, logout } = useAuth();
   const { connected, notifications, unreadCount, markRead, markAllRead } = useSocket();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -68,6 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isRequester = user?.vai_tro_he_thong === 'NGUOI_YEU_CAU';
   const visibleNav = NAV_ITEMS.filter((item) => {
     if (item.adminOnly && !isAdmin) return false;
+    if (item.leaderOnly && !isLeader) return false;
     if (item.managerOnly && !isManagerOrAdmin) return false;
     if (item.hideForRequester && isRequester) return false;
     return true;
@@ -96,9 +92,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F4F8FF] via-[#EEF4FF] to-[#F8FAFC] text-[#0C2B64] flex flex-col lg:flex-row">
-      {/* Sidebar Desktop - VEYRA Deep Navy */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-gradient-to-b from-[#0C2B64] via-[#092354] to-[#06173A] text-white shrink-0 shadow-2xl relative overflow-hidden">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-gradient-to-br from-[#F4F8FF] via-[#EEF4FF] to-[#F8FAFC] text-[#0C2B64] flex flex-col lg:flex-row">
+      {/* Sidebar Desktop - VEYRA Deep Navy (Fixed) */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:h-screen lg:shrink-0 bg-gradient-to-b from-[#0C2B64] via-[#092354] to-[#06173A] text-white shadow-2xl relative overflow-hidden">
         <div className="pointer-events-none absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-sky-400/10 blur-2xl" />
 
         <div className="px-5 py-5 flex items-center gap-3 relative z-10 border-b border-white/10">
@@ -158,8 +154,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main Content Column (Scrollable independently) */}
+      <div className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto">
         {/* Topbar */}
         <header className="h-16 bg-white/95 backdrop-blur-md border-b border-blue-100 px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 flex-1 max-w-lg">
@@ -227,7 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {user?.ho_ten}
                 </div>
                 <div className="text-[10px] text-slate-500">
-                  {user ? ROLE_LABEL_MAP[user.vai_tro_he_thong] : ''}
+                  {user ? getRoleLabel(user.vai_tro_he_thong) : ''}
                 </div>
               </div>
             </button>
@@ -333,7 +329,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">{children}</main>
+        <main className="flex-1 p-4 lg:p-6 pb-8">{children}</main>
+        <AdminFooter />
       </div>
     </div>
   );

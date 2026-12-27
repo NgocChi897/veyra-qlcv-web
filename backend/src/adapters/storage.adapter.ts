@@ -8,7 +8,7 @@ export interface StoredFileResult {
   fileName: string;
   mimeType: string;
   size: number;
-  storageProvider: 'LOCAL' | 'CLOUDINARY';
+  storageProvider: 'LOCAL' | 'CLOUDINARY' | 'SUPABASE';
 }
 
 export const LOCAL_UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
@@ -24,6 +24,10 @@ function sanitizeFileName(originalName: string): string {
   return `${Date.now()}_${crypto.randomBytes(4).toString('hex')}_${base}`;
 }
 
+export function isSupabaseConfigured(): boolean {
+  return Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
 export function isCloudinaryConfigured(): boolean {
   return Boolean(
     env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
@@ -33,6 +37,44 @@ export function isCloudinaryConfigured(): boolean {
 export async function saveUploadedFile(
   file: Express.Multer.File
 ): Promise<StoredFileResult> {
+  const safeName = sanitizeFileName(file.originalname);
+
+  if (isSupabaseConfigured()) {
+    try {
+      const baseUrl = env.SUPABASE_URL.replace(/\/+$/, '');
+      const bucket = encodeURIComponent(env.SUPABASE_BUCKET || 'veyra-files');
+      const objectPath = `uploads/${safeName}`;
+      const uploadUrl = `${baseUrl}/storage/v1/object/${bucket}/${objectPath}`;
+      const contentType = file.mimetype.split(';')[0].trim() || 'application/octet-stream';
+
+      const res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          'Content-Type': contentType,
+          'x-upsert': 'true'
+        },
+        body: new Uint8Array(file.buffer)
+      });
+
+      if (res.ok) {
+        const publicUrl = `${baseUrl}/storage/v1/object/public/${bucket}/${objectPath}`;
+        return {
+          url: publicUrl,
+          fileName: file.originalname,
+          mimeType: contentType,
+          size: file.size,
+          storageProvider: 'SUPABASE'
+        };
+      }
+      const errText = await res.text();
+      console.warn('⚠️ Supabase upload failed, falling back:', res.status, errText);
+    } catch (err) {
+      console.warn('⚠️ Supabase upload error, falling back:', err);
+    }
+  }
+
   if (isCloudinaryConfigured()) {
     try {
       const timestamp = Math.floor(Date.now() / 1000);
@@ -70,7 +112,6 @@ export async function saveUploadedFile(
   }
 
   ensureLocalUploadsDir();
-  const safeName = sanitizeFileName(file.originalname);
   const fullPath = path.join(LOCAL_UPLOADS_DIR, safeName);
   fs.writeFileSync(fullPath, file.buffer);
 

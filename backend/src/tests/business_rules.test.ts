@@ -89,7 +89,7 @@ describe('Phần 4 - Kiểm thử thuật toán & 17 Quy tắc nghiệp vụ (BR
       ma_nguoi_dung: 'NV-003',
       email: 'truongphong.it@qlcv.vn',
       ho_ten: 'Trần Minh Quân',
-      vai_tro_he_thong: VaiTroHeThong.TRUONG_PHONG,
+      vai_tro_he_thong: VaiTroHeThong.DIEU_PHOI,
       ma_phong_ban: 'PB-IT',
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     });
@@ -120,7 +120,7 @@ describe('Phần 4 - Kiểm thử thuật toán & 17 Quy tắc nghiệp vụ (BR
       ma_nguoi_dung: 'NV-003',
       email: 'truongphong.it@qlcv.vn',
       ho_ten: 'Trần Minh Quân',
-      vai_tro_he_thong: VaiTroHeThong.TRUONG_PHONG,
+      vai_tro_he_thong: VaiTroHeThong.DIEU_PHOI,
       ma_phong_ban: 'PB-IT',
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     });
@@ -153,7 +153,7 @@ describe('Phần 4 - Kiểm thử thuật toán & 17 Quy tắc nghiệp vụ (BR
         ma_nguoi_dung: 'NV-003',
         email: 'truongphong.it@qlcv.vn',
         ho_ten: 'Trần Minh Quân',
-        vai_tro_he_thong: VaiTroHeThong.TRUONG_PHONG,
+        vai_tro_he_thong: VaiTroHeThong.DIEU_PHOI,
         ma_phong_ban: 'PB-IT',
         trang_thai: TrangThaiTaiKhoan.HOAT_DONG
       })
@@ -196,7 +196,7 @@ describe('Phần 4 - Kiểm thử thuật toán & 17 Quy tắc nghiệp vụ (BR
       ma_nguoi_dung: 'NV-004',
       email: 'nam.lh@qlcv.vn',
       ho_ten: 'Lê Hoàng Nam',
-      vai_tro_he_thong: VaiTroHeThong.NHAN_VIEN,
+      vai_tro_he_thong: VaiTroHeThong.THUC_THI,
       ma_phong_ban: 'PB-IT',
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     });
@@ -233,7 +233,7 @@ describe('Phần 4 - Kiểm thử thuật toán & 17 Quy tắc nghiệp vụ (BR
       ma_nguoi_dung: 'NV-004',
       email: 'nam.lh@qlcv.vn',
       ho_ten: 'Lê Hoàng Nam',
-      vai_tro_he_thong: VaiTroHeThong.NHAN_VIEN,
+      vai_tro_he_thong: VaiTroHeThong.THUC_THI,
       ma_phong_ban: 'PB-IT',
       trang_thai: TrangThaiTaiKhoan.HOAT_DONG
     });

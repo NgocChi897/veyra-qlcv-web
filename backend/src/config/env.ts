@@ -25,7 +25,10 @@ const envSchema = z.object({
   SMTP_FROM: z.string().optional().default('QLCV System <noreply@qlcv.vn>'),
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
   CLOUDINARY_API_KEY: z.string().optional().default(''),
-  CLOUDINARY_API_SECRET: z.string().optional().default('')
+  CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  SUPABASE_URL: z.string().optional().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
+  SUPABASE_BUCKET: z.string().optional().default('veyra-files')
 });
 const parsed = envSchema.safeParse(process.env);
 

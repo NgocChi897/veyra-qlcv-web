@@ -5,7 +5,6 @@ import {
   Database,
   FileText,
   Handshake,
-  Headphones,
   Search,
   Send,
   ShieldCheck,
@@ -319,34 +318,6 @@ export function GuestHomeTab({ onGoSubmit, onGoGuide, onQuickTrack }: GuestHomeT
               </div>
             );
           })}
-        </div>
-      </section>
-
-      {/* 4. Full-bleed CTA Banner */}
-      <section className="relative overflow-hidden bg-gradient-to-r from-[#0A2E6E] via-[#1245A8] to-[#0B3175] text-white mt-2">
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-1/2 hidden md:block bg-gradient-to-l from-sky-300/15 via-blue-400/5 to-transparent" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-7 sm:py-8 flex flex-col md:flex-row items-center justify-between gap-5 text-center md:text-left">
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-              <Headphones className="w-7 h-7 text-sky-200" />
-            </div>
-            <div>
-              <h3 className="font-extrabold text-base sm:text-lg">
-                Cùng VEYRA, trải nghiệm dịch vụ quản lý công việc thông minh hơn!
-              </h3>
-              <p className="text-xs sm:text-sm text-blue-100 mt-0.5">
-                Gửi yêu cầu ngay hôm nay để được hỗ trợ nhanh chóng.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onGoSubmit}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB923C] to-[#EA580C] hover:from-[#EA580C] hover:to-[#C2410C] text-white text-xs sm:text-sm font-bold shadow-[0_8px_20px_-4px_rgba(249,115,22,0.55)] shrink-0 transition-all"
-          >
-            <Send className="w-4 h-4" />
-            <span>Gửi yêu cầu ngay</span>
-          </button>
         </div>
       </section>
     </div>

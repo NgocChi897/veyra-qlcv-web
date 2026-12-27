@@ -1,19 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
-  Clock,
   HelpCircle,
   Home,
   Lock,
-  Mail,
-  Phone,
   Send
 } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
 import { useToast } from '../../app/ToastContext';
 import { extractApiErrorMessage } from '../../lib/apiClient';
 import type { MucDoUuTien, TrangThaiYeuCau, WorkGroupItem } from '../../types/qlcv';
+import { GuestFooter } from './components/GuestFooter';
 import { GuestSupportTab } from './components/GuestPortalSections';
 import { GuestGuideTab } from './components/GuestGuideTab';
 import { GuestHomeTab } from './components/GuestHomeTab';
@@ -34,7 +32,17 @@ type PortalSection = 'home' | 'portal' | 'guide' | 'support';
 export function GuestPortalPage() {
   const { user } = useAuth();
   const { pushToast } = useToast();
-  const [section, setSection] = useState<PortalSection>('home');
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const initialSection: PortalSection =
+    tabParam === 'portal' || tabParam === 'guide' || tabParam === 'support' ? tabParam : 'home';
+  const [section, setSection] = useState<PortalSection>(initialSection);
+
+  useEffect(() => {
+    if (tabParam === 'home' || tabParam === 'portal' || tabParam === 'guide' || tabParam === 'support') {
+      setSection(tabParam);
+    }
+  }, [tabParam]);
   const [groups, setGroups] = useState<WorkGroupItem[]>([]);
 
   const [tenKhachHang, setTenKhachHang] = useState('');
@@ -299,34 +307,12 @@ export function GuestPortalPage() {
         )}
       </main>
 
-      <footer className="bg-[#091E42] text-slate-200 py-5 px-4 sm:px-8 text-xs border-t border-white/10">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row flex-wrap items-center justify-between gap-4 text-center sm:text-left">
-          <div className="flex items-center gap-2.5 font-bold">
-            <img
-              src="/veyra-logo.jpg"
-              alt="VEYRA"
-              className="w-7 h-7 rounded-full object-cover ring-1 ring-white/30 bg-white"
-            />
-            <span>VEYRA © 2026</span>
-          </div>
-          <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3 sm:gap-5 text-slate-300">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-sky-300" />
-              Giờ làm việc: 8:00 – 17:30 (Thứ 2 – Thứ 6)
-            </span>
-            <span className="hidden lg:block h-4 w-px bg-white/20" />
-            <span className="inline-flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-sky-300" />
-              Liên hệ hỗ trợ: 1900 1234
-            </span>
-            <span className="hidden lg:block h-4 w-px bg-white/20" />
-            <span className="inline-flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-sky-300" />
-              support@veyra.vn
-            </span>
-          </div>
-        </div>
-      </footer>
+      <GuestFooter
+        onNavigate={(target) => {
+          setSection(target);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
     </div>
   );
 }

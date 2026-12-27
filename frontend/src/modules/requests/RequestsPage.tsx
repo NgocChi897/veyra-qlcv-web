@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../../app/AuthContext';
 import { useSocket } from '../../app/SocketContext';
 import { useToast } from '../../app/ToastContext';
+import { PaginationBar, usePagination } from '../../components/PaginationBar';
 import { PriorityBadge, RequestStatusBadge } from '../../components/StatusBadge';
 import { extractApiErrorMessage } from '../../lib/apiClient';
 import type { MucDoUuTien, PhanLoaiCongViec, ProjectItem, RequestItem, WorkGroupItem } from '../../types/qlcv';
@@ -135,6 +136,7 @@ export function RequestsPage() {
     const matchTab = quickTab === 'ALL' ? true : quickTab === 'MINE' ? r.ma_nguoi_tao === user?.ma_nguoi_dung : quickTab === 'PENDING' ? r.trang_thai === 'CHO_TIEP_NHAN' : r.trang_thai === 'HOAN_THANH' || r.trang_thai === 'DA_TIEP_NHAN';
     return matchQ && (statusFilter === 'ALL' || r.trang_thai === statusFilter) && (priorityFilter === 'ALL' || r.muc_do_uu_tien === priorityFilter) && (typeFilter === 'ALL' || r.ma_loai === typeFilter) && (!fromDate || createdDay >= fromDate) && (!toDate || createdDay <= toDate) && matchTab;
   });
+  const requestPagination = usePagination(filteredRequests, viewMode === 'grid' ? 6 : 8);
 
   const summaryCards = [
     { label: 'Tổng yêu cầu', value: requests.length, sub: '↑ Toàn bộ phiếu', subCls: 'text-[#15803D]', cardCls: 'bg-gradient-to-b from-[#F0F7FF] to-[#E3EEFF] border-[#CFE1FF]', icon: FileText, iconCls: 'bg-[#1D7AFC] text-white' },
@@ -226,51 +228,70 @@ export function RequestsPage() {
       </div>
 
       {viewMode === 'list' ? (
-        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
-              <tr><th className="px-4 py-3.5 w-10">#</th><th className="px-4 py-3.5">Mã phiếu</th><th className="px-4 py-3.5">Tiêu đề yêu cầu</th><th className="px-4 py-3.5">Loại yêu cầu</th><th className="px-4 py-3.5">Người gửi</th><th className="px-4 py-3.5">Mức ưu tiên</th><th className="px-4 py-3.5">Trạng thái</th><th className="px-4 py-3.5">Thời gian tạo</th><th className="px-4 py-3.5 text-right">Thao tác</th></tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredRequests.map((r, idx) => (
-                <tr key={r.ma_yeu_cau} className="hover:bg-blue-50/30">
-                  <td className="px-4 py-3.5 text-slate-400 font-medium">{idx + 1}</td>
-                  <td className="px-4 py-3.5 font-bold text-[#1D7AFC] whitespace-nowrap">{r.ma_yeu_cau}</td>
-                  <td className="px-4 py-3.5 font-semibold text-[#0F172A] max-w-[260px] truncate">{r.tieu_de}</td>
-                  <td className="px-4 py-3.5 text-slate-600">{r.loai_cong_viec?.ten_loai ?? r.ma_loai}</td>
-                  <td className="px-4 py-3.5 text-slate-700 font-medium">{r.nguoi_tao?.ho_ten ?? r.ten_khach_hang ?? 'Khách ngoài'}</td>
-                  <td className="px-4 py-3.5"><PriorityBadge priority={r.muc_do_uu_tien} /></td>
-                  <td className="px-4 py-3.5"><RequestStatusBadge status={r.trang_thai} /></td>
-                  <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap">{r.ngay_tao.slice(0, 16).replace('T', ' ')}</td>
-                  <td className="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
-                    <button type="button" onClick={() => setDetailTarget(r)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 inline-flex"><Eye className="w-4 h-4" /></button>
-                    {isManagerOrAdmin && r.trang_thai === 'CHO_TIEP_NHAN' && (
-                      <button type="button" onClick={() => setIntakeTarget(r)} className="px-3 py-1.5 rounded-lg bg-[#1D7AFC] text-white font-semibold">Thẩm định</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="bg-white/95 rounded-2xl border border-blue-100/80 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-[#F8FAFC] text-slate-500 font-semibold border-b border-slate-100">
+                <tr><th className="px-4 py-3.5 w-10">#</th><th className="px-4 py-3.5">Mã phiếu</th><th className="px-4 py-3.5">Tiêu đề yêu cầu</th><th className="px-4 py-3.5">Loại yêu cầu</th><th className="px-4 py-3.5">Người gửi</th><th className="px-4 py-3.5">Mức ưu tiên</th><th className="px-4 py-3.5">Trạng thái</th><th className="px-4 py-3.5">Thời gian tạo</th><th className="px-4 py-3.5 text-right">Thao tác</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {requestPagination.pagedItems.map((r, idx) => (
+                  <tr key={r.ma_yeu_cau} className="hover:bg-blue-50/30">
+                    <td className="px-4 py-3.5 text-slate-400 font-medium">{(requestPagination.page - 1) * requestPagination.pageSize + idx + 1}</td>
+                    <td className="px-4 py-3.5 font-bold text-[#1D7AFC] whitespace-nowrap">{r.ma_yeu_cau}</td>
+                    <td className="px-4 py-3.5 font-semibold text-[#0F172A] max-w-[260px] truncate">{r.tieu_de}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{r.loai_cong_viec?.ten_loai ?? r.ma_loai}</td>
+                    <td className="px-4 py-3.5 text-slate-700 font-medium">{r.nguoi_tao?.ho_ten ?? r.ten_khach_hang ?? 'Khách ngoài'}</td>
+                    <td className="px-4 py-3.5"><PriorityBadge priority={r.muc_do_uu_tien} /></td>
+                    <td className="px-4 py-3.5"><RequestStatusBadge status={r.trang_thai} /></td>
+                    <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap">{r.ngay_tao.slice(0, 16).replace('T', ' ')}</td>
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap space-x-1.5">
+                      <button type="button" onClick={() => setDetailTarget(r)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 inline-flex"><Eye className="w-4 h-4" /></button>
+                      {isManagerOrAdmin && r.trang_thai === 'CHO_TIEP_NHAN' && (
+                        <button type="button" onClick={() => setIntakeTarget(r)} className="px-3 py-1.5 rounded-lg bg-[#1D7AFC] text-white font-semibold">Thẩm định</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            page={requestPagination.page}
+            pageSize={requestPagination.pageSize}
+            totalItems={requestPagination.totalItems}
+            onPageChange={requestPagination.setPage}
+            itemLabel="phiếu yêu cầu"
+          />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredRequests.map((r) => (
-            <div key={r.ma_yeu_cau} className="bg-white/95 rounded-2xl border border-blue-100/80 p-4 shadow-sm flex flex-col justify-between gap-3">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2"><span className="text-xs font-bold text-[#1D7AFC]">{r.ma_yeu_cau}</span><RequestStatusBadge status={r.trang_thai} /></div>
-                <h3 className="font-bold text-sm text-[#0F172A]">{r.tieu_de}</h3>
-                <p className="text-xs text-slate-500 mt-1 line-clamp-2">{r.noi_dung}</p>
-              </div>
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <PriorityBadge priority={r.muc_do_uu_tien} />
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setDetailTarget(r)} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Chi tiết</button>
-                  {isManagerOrAdmin && r.trang_thai === 'CHO_TIEP_NHAN' && <button type="button" onClick={() => setIntakeTarget(r)} className="px-3 py-1 rounded-lg bg-[#1D7AFC] text-white text-xs font-semibold">Thẩm định</button>}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {requestPagination.pagedItems.map((r) => (
+              <div key={r.ma_yeu_cau} className="bg-white/95 rounded-2xl border border-blue-100/80 p-4 shadow-sm flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2"><span className="text-xs font-bold text-[#1D7AFC]">{r.ma_yeu_cau}</span><RequestStatusBadge status={r.trang_thai} /></div>
+                  <h3 className="font-bold text-sm text-[#0F172A]">{r.tieu_de}</h3>
+                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{r.noi_dung}</p>
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                  <PriorityBadge priority={r.muc_do_uu_tien} />
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setDetailTarget(r)} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Chi tiết</button>
+                    {isManagerOrAdmin && r.trang_thai === 'CHO_TIEP_NHAN' && <button type="button" onClick={() => setIntakeTarget(r)} className="px-3 py-1 rounded-lg bg-[#1D7AFC] text-white text-xs font-semibold">Thẩm định</button>}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          <PaginationBar
+            page={requestPagination.page}
+            pageSize={requestPagination.pageSize}
+            totalItems={requestPagination.totalItems}
+            onPageChange={requestPagination.setPage}
+            itemLabel="phiếu yêu cầu"
+            className="rounded-2xl border border-blue-100/80 shadow-sm bg-white/95"
+          />
         </div>
       )}
 
