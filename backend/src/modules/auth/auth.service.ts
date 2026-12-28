@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { TrangThaiTaiKhoan, VaiTroHeThong } from '@prisma/client';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
+import { sendMailAdapter } from '../../adapters/mail.adapter';
 import { AppError } from '../../utils/apiResponse';
 import { genCode, writeAuditLog } from '../../utils/auditLog';
 
@@ -160,6 +161,14 @@ export async function requestPasswordResetOtp(email: string) {
       han_su_dung: new Date(Date.now() + 10 * 60 * 1000)
     }
   });
+
+  await sendMailAdapter({
+    to: user.email,
+    subject: '[VEYRA] Mã OTP khôi phục mật khẩu',
+    text: `Xin chào ${user.ho_ten},\n\nMã OTP khôi phục mật khẩu của bạn là: ${otp} (có hiệu lực trong 10 phút).\nNếu bạn không yêu cầu đổi mật khẩu, vui lòng bỏ qua email này.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px"><h2 style="color:#0C2B64;margin-top:0">VEYRA — Khôi phục mật khẩu</h2><p>Xin chào <strong>${user.ho_ten}</strong>,</p><p>Mã xác thực OTP của bạn là:</p><div style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#EA580C;background:#FFF7ED;padding:12px 18px;border-radius:8px;display:inline-block">${otp}</div><p style="color:#64748b;font-size:13px;margin-top:16px">Mã có hiệu lực trong <strong>10 phút</strong>. Nếu bạn không yêu cầu đổi mật khẩu, vui lòng bỏ qua thư này.</p></div>`
+  });
+
   return {
     message: 'Đã tạo mã OTP khôi phục (có hiệu lực 10 phút).',
     ...(env.NODE_ENV !== 'production' ? { devOtp: otp } : {})
