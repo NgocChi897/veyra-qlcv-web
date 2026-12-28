@@ -21,7 +21,7 @@ export async function findRequestsByScope(user: {
       : {})
   };
 
-  return prisma.yeuCauCongViec.findMany({
+  const rows = await prisma.yeuCauCongViec.findMany({
     where,
     include: {
       nguoi_yeu_cau: { select: { ma_nguoi_dung: true, ho_ten: true, email: true } },
@@ -34,6 +34,27 @@ export async function findRequestsByScope(user: {
     },
     orderBy: { ngay_tao: 'desc' }
   });
+
+  if (rows.length === 0) return [];
+
+  const attachments = await prisma.tepDinhKem.findMany({
+    where: {
+      loai_doi_tuong: 'YEU_CAU',
+      ma_doi_tuong: { in: rows.map((r) => r.ma_yeu_cau) }
+    },
+    orderBy: { ma_tep: 'desc' }
+  });
+  const fileByReq = new Map<string, string>();
+  for (const att of attachments) {
+    if (!fileByReq.has(att.ma_doi_tuong)) {
+      fileByReq.set(att.ma_doi_tuong, att.duong_dan_url);
+    }
+  }
+
+  return rows.map((r) => ({
+    ...r,
+    tai_lieu_url: fileByReq.get(r.ma_yeu_cau) ?? null
+  }));
 }
 
 export async function findRequestById(ma_yeu_cau: string) {

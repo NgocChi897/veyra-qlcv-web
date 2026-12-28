@@ -12,6 +12,7 @@ import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/apiResponse';
 import { genCode, writeAuditLog } from '../../utils/auditLog';
 import { buildHolidayIsoSet, calculateEndDateWorkingDays, toDateOnly } from '../../utils/workingDays';
+import { dispatchNotification } from '../notifications/notifications.service';
 import * as repo from './requests.repository';
 
 export async function listRequests(
@@ -91,6 +92,36 @@ export async function createRequest(
     ma_ban_ghi: ma_yeu_cau,
     du_lieu_moi: { tieu_de: created.tieu_de, muc_do_uu_tien: created.muc_do_uu_tien }
   });
+
+  // Gửi thông báo realtime (+ Email nếu khẩn cấp/cấp trên) tới Điều phối viên và Quản trị
+  try {
+    const receivers = await prisma.nguoiDung.findMany({
+      where: {
+        vai_tro_he_thong: { in: [VaiTroHeThong.DIEU_PHOI, VaiTroHeThong.ADMIN] },
+        trang_thai: 'HOAT_DONG',
+        deleted_at: null,
+        ma_nguoi_dung: { not: user.ma_nguoi_dung }
+      },
+      select: { ma_nguoi_dung: true }
+    });
+    const isFromLeader = user.vai_tro_he_thong === VaiTroHeThong.LANH_DAO || input.nguon_yeu_cau === 'CAP_TREN';
+    await Promise.all(
+      receivers.map((r) =>
+        dispatchNotification({
+          maNguoiNhan: r.ma_nguoi_dung,
+          loaiThongBao: isFromLeader ? 'YEU_CAU_CAP_TREN' : 'YEU_CAU_MOI',
+          tieuDe: isFromLeader
+            ? `[Chỉ đạo cấp trên] Yêu cầu mới: ${created.tieu_de}`
+            : `Phiếu yêu cầu mới (${ma_yeu_cau}): ${created.tieu_de}`,
+          noiDung: `Mã phiếu ${ma_yeu_cau} • Mức ưu tiên: ${created.muc_do_uu_tien}. Vui lòng vào Tiếp nhận Yêu cầu để thẩm định.`,
+          duongDanDich: '/requests',
+          sendEmail: isFromLeader || created.muc_do_uu_tien === MucDoUuTien.KHAN_CAP
+        })
+      )
+    );
+  } catch {
+    // non-blocking notification dispatch
+  }
 
   return created;
 }
