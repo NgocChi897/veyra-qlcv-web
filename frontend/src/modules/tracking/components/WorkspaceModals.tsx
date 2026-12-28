@@ -17,11 +17,13 @@ interface ProgressModalProps {
   proofUrl: string;
   uploadingProof: boolean;
   onUploadProof: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onDropProofFile: (file: File) => void;
   submitReview: boolean;
   setSubmitReview: (v: boolean) => void;
 }
 
 export function ProgressUpdateModal(p: ProgressModalProps) {
+  const [isDragging, setIsDragging] = useState(false);
   if (!p.task) return null;
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
@@ -65,12 +67,29 @@ export function ProgressUpdateModal(p: ProgressModalProps) {
             </div>
           </div>
 
-          <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 p-4 cursor-pointer hover:bg-blue-50">
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              const droppedFile = e.dataTransfer.files?.[0];
+              if (droppedFile) p.onDropProofFile(droppedFile);
+            }}
+            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 cursor-pointer transition-colors ${
+              isDragging
+                ? 'border-[#1D7AFC] bg-blue-100/70'
+                : 'border-blue-200 bg-blue-50/40 hover:bg-blue-50'
+            }`}
+          >
             <UploadCloud className="w-6 h-6 text-[#1D7AFC] mb-1" />
-            <span className="font-bold text-[#1D4ED8]">
-              {p.uploadingProof ? 'Đang tải tệp...' : p.proofUrl ? `Đã đính kèm: ${p.proofUrl}` : 'Kéo thả file hoặc chọn file minh chứng'}
+            <span className="font-bold text-[#1D4ED8] text-center break-all">
+              {p.uploadingProof ? 'Đang tải tệp...' : p.proofUrl ? `Đã đính kèm: ${p.proofUrl.split('/').pop()}` : 'Kéo thả file hoặc chọn file minh chứng'}
             </span>
-            <span className="text-[10px] text-slate-400 mt-0.5">Hỗ trợ: JPG, PNG, PDF, DOC, DOCX (≤ 10MB)</span>
+            <span className="text-[10px] text-slate-400 mt-0.5">Hỗ trợ: JPG, PNG, PDF, DOC, DOCX (≤ 15MB)</span>
             <input type="file" className="hidden" onChange={p.onUploadProof} />
           </label>
 

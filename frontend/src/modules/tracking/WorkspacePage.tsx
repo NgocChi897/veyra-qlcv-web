@@ -86,9 +86,7 @@ export function WorkspacePage() {
     }
   };
 
-  const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadProofFile = async (file: File) => {
     setUploadingProof(true);
     try {
       setProofUrl(await trackingApi.uploadProof(file));
@@ -98,6 +96,13 @@ export function WorkspacePage() {
     } finally {
       setUploadingProof(false);
     }
+  };
+
+  const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await uploadProofFile(file);
   };
 
   const handleSaveProgress = async (e: React.FormEvent) => {
@@ -355,7 +360,7 @@ export function WorkspacePage() {
         </div>
       )}
 
-      <ProgressUpdateModal task={progressTask} onClose={() => setProgressTask(null)} onSubmit={(e) => void handleSaveProgress(e)} pct={pct} setPct={setPct} hours={hours} setHours={setHours} note={note} setNote={setNote} proofUrl={proofUrl} uploadingProof={uploadingProof} onUploadProof={(e) => void handleProofUpload(e)} submitReview={submitReview} setSubmitReview={setSubmitReview} />
+      <ProgressUpdateModal task={progressTask} onClose={() => setProgressTask(null)} onSubmit={(e) => void handleSaveProgress(e)} pct={pct} setPct={setPct} hours={hours} setHours={setHours} note={note} setNote={setNote} proofUrl={proofUrl} uploadingProof={uploadingProof} onUploadProof={(e) => void handleProofUpload(e)} onDropProofFile={(file) => void uploadProofFile(file)} submitReview={submitReview} setSubmitReview={setSubmitReview} />
       <ReviewTaskModal task={reviewTask} onClose={() => setReviewTask(null)} reviewNote={reviewNote} setReviewNote={setReviewNote} onReview={(kq) => void handleReview(kq)} />
       <ReportIssueModal task={issueTask} onClose={() => setIssueTask(null)} issueReason={issueReason} setIssueReason={setIssueReason} onSubmit={(e) => void handleReportIssue(e)} />
       {commentTask && <TaskCommentsModal task={commentTask} onClose={() => setCommentTask(null)} />}
