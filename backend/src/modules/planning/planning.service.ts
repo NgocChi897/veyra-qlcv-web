@@ -63,6 +63,76 @@ export async function createProject(
   return project;
 }
 
+export async function updateProject(
+  actor: { ma_nguoi_dung: string; vai_tro_he_thong: VaiTroHeThong },
+  ma_du_an: string,
+  input: {
+    ten_du_an?: string;
+    mo_ta?: string | null;
+    ngay_bat_dau?: string;
+    ngay_ket_thuc?: string;
+  }
+) {
+  const existing = await prisma.duAn.findFirst({ where: { ma_du_an, deleted_at: null } });
+  if (!existing) throw new AppError('Không tìm thấy dự án.', 404, 'PROJECT_NOT_FOUND');
+
+  const start = input.ngay_bat_dau ? toDateOnly(input.ngay_bat_dau) : existing.ngay_bat_dau;
+  const end = input.ngay_ket_thuc ? toDateOnly(input.ngay_ket_thuc) : existing.ngay_ket_thuc;
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+    throw new AppError('Ngày kết thúc dự án phải >= Ngày bắt đầu.', 400, 'INVALID_DATE_RANGE');
+  }
+
+  const updated = await prisma.duAn.update({
+    where: { ma_du_an },
+    data: {
+      ten_du_an: input.ten_du_an ?? existing.ten_du_an,
+      mo_ta: input.mo_ta !== undefined ? input.mo_ta : existing.mo_ta,
+      ngay_bat_dau: start,
+      ngay_ket_thuc: end
+    }
+  });
+
+  await domainEvents.recordAudit({
+    ma_nguoi_dung: actor.ma_nguoi_dung,
+    vai_tro: actor.vai_tro_he_thong,
+    hanh_dong: 'Cập nhật Dự án (UC-02.2)',
+    bang_tac_dong: 'du_an',
+    ma_ban_ghi: ma_du_an
+  });
+
+  return updated;
+}
+
+export async function deleteProject(
+  actor: { ma_nguoi_dung: string; vai_tro_he_thong: VaiTroHeThong },
+  ma_du_an: string
+) {
+  const existing = await prisma.duAn.findFirst({ where: { ma_du_an, deleted_at: null } });
+  if (!existing) throw new AppError('Không tìm thấy dự án.', 404, 'PROJECT_NOT_FOUND');
+
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.congViec.updateMany({
+      where: { ma_du_an, deleted_at: null },
+      data: { deleted_at: now }
+    }),
+    prisma.duAn.update({
+      where: { ma_du_an },
+      data: { deleted_at: now }
+    })
+  ]);
+
+  await domainEvents.recordAudit({
+    ma_nguoi_dung: actor.ma_nguoi_dung,
+    vai_tro: actor.vai_tro_he_thong,
+    hanh_dong: 'Xóa Dự án (UC-02.2)',
+    bang_tac_dong: 'du_an',
+    ma_ban_ghi: ma_du_an
+  });
+
+  return { deleted: ma_du_an };
+}
+
 export async function listTasks(filters?: { ma_du_an?: string; trang_thai?: TrangThaiCongViec }) {
   return planningRepository.findTasksWithRelations(filters);
 }

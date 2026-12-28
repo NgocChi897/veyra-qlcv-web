@@ -1,6 +1,7 @@
 import React from 'react';
-import { Check, Paperclip, Plus, ShieldCheck, X } from 'lucide-react';
+import { Check, ExternalLink, Paperclip, Plus, ShieldCheck, X } from 'lucide-react';
 import { PriorityBadge, RequestStatusBadge } from '../../../components/StatusBadge';
+import { resolveBackendAssetUrl } from '../../../lib/apiClient';
 import type { MucDoUuTien, PhanLoaiCongViec, ProjectItem, RequestItem, WorkGroupItem } from '../../../types/qlcv';
 
 interface CreateRequestModalProps {
@@ -125,9 +126,21 @@ export function IntakeRequestModal(p: IntakeModalProps) {
               <div className="flex items-center gap-2"><span className="text-slate-500">Mức ưu tiên: </span><PriorityBadge priority={p.target.muc_do_uu_tien} /></div>
               <div><span className="text-slate-500">Người yêu cầu: </span><strong>{p.target.nguoi_tao?.ho_ten ?? p.target.ma_nguoi_tao}</strong></div>
             </div>
-            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
-              <div className="font-bold text-slate-700 mb-1">Nội dung yêu cầu</div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+              <div className="font-bold text-slate-700">Nội dung yêu cầu</div>
               <p className="text-slate-600">{p.target.noi_dung}</p>
+              {p.target.tai_lieu_url && (
+                <a
+                  href={resolveBackendAssetUrl(p.target.tai_lieu_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[#0B3B8C] font-bold hover:bg-blue-100 transition-colors"
+                >
+                  <Paperclip className="w-3.5 h-3.5" />
+                  <span>Xem / Tải tệp đính kèm</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -182,6 +195,25 @@ export function RequestDetailModal({ target, onClose }: { target: RequestItem | 
           </div>
           <h3 className="font-bold text-base text-[#0F172A]">{target.tieu_de}</h3>
           <p className="text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">{target.noi_dung}</p>
+          {target.tai_lieu_url && (
+            <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Paperclip className="w-4 h-4 text-[#0B3B8C] shrink-0" />
+                <span className="font-semibold text-[#0C2B64] truncate">
+                  {target.tai_lieu_url.split('/').pop() || 'Tệp đính kèm'}
+                </span>
+              </div>
+              <a
+                href={resolveBackendAssetUrl(target.tai_lieu_url)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B3B8C] text-white font-bold hover:bg-[#0C2B64] shrink-0"
+              >
+                <span>Xem / Tải</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          )}
           {target.phan_hoi_tham_dinh && (
             <div className="p-3 rounded-xl bg-blue-50 border border-blue-100 text-blue-900">
               <strong>Phản hồi thẩm định: </strong>{target.phan_hoi_tham_dinh}

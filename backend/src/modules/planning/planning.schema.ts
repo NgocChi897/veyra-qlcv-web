@@ -10,6 +10,8 @@ export const createProjectSchema = z.object({
   danh_sach_giai_doan: z.string().trim().optional().nullable()
 });
 
+export const updateProjectSchema = createProjectSchema.partial();
+
 export const createTaskSchema = z.object({
   ma_yeu_cau: z.string().trim().optional().nullable(),
   ma_du_an: z.string().trim().optional().nullable(),

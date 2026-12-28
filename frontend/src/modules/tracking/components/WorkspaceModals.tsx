@@ -1,6 +1,7 @@
-import React from 'react';
-import { AlertCircle, Check, CheckCircle2, Paperclip, Send, ShieldCheck, UploadCloud, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, Check, CheckCircle2, ExternalLink, Paperclip, Send, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import { PriorityBadge } from '../../../components/StatusBadge';
+import { ApiSuccessResponse, apiClient, resolveBackendAssetUrl } from '../../../lib/apiClient';
 import type { TaskItem } from '../../../types/qlcv';
 
 interface ProgressModalProps {
@@ -98,8 +99,33 @@ interface ReviewModalProps {
   onReview: (ketQua: 'DAT' | 'CHUA_DAT') => void;
 }
 
+interface ProgressLogEntry {
+  ma_nhat_ky: string;
+  phan_tram_moi: number;
+  gio_thuc_te_bo_sung: number;
+  mo_ta_ket_qua: string;
+  link_minh_chung?: string | null;
+  thoi_gian_cap_nhat: string;
+}
+
 export function ReviewTaskModal({ task, onClose, reviewNote, setReviewNote, onReview }: ReviewModalProps) {
+  const [logs, setLogs] = useState<ProgressLogEntry[]>([]);
+
+  useEffect(() => {
+    if (!task) {
+      setLogs([]);
+      return;
+    }
+    void apiClient
+      .get<ApiSuccessResponse<ProgressLogEntry[]>>(`/tracking/progress/${task.ma_cong_viec}`)
+      .then((res) => setLogs(res.data.data ?? []))
+      .catch(() => setLogs([]));
+  }, [task]);
+
   if (!task) return null;
+  const latestWithProof = logs.find((l) => Boolean(l.link_minh_chung));
+  const latestLog = logs[0];
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-blue-100 overflow-hidden">
@@ -122,6 +148,24 @@ export function ReviewTaskModal({ task, onClose, reviewNote, setReviewNote, onRe
               </div>
             </div>
           </div>
+          {latestLog && (
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+              <div className="font-bold text-slate-700">Báo cáo kết quả gần nhất:</div>
+              <p className="text-slate-600">{latestLog.mo_ta_ket_qua}</p>
+              {latestWithProof?.link_minh_chung && (
+                <a
+                  href={resolveBackendAssetUrl(latestWithProof.link_minh_chung)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[#0B3B8C] font-bold hover:bg-blue-100 transition-colors"
+                >
+                  <Paperclip className="w-3.5 h-3.5" />
+                  <span>Xem / Tải tệp minh chứng</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          )}
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Nhận xét duyệt:</label>
             <textarea rows={3} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />

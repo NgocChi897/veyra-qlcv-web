@@ -19,6 +19,22 @@ export async function createProject(req: Request, res: Response, next: NextFunct
   }
 }
 
+export async function updateProject(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await planService.updateProject(req.user!, String(req.params.id), req.body));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteProject(req: Request, res: Response, next: NextFunction) {
+  try {
+    return sendSuccess(res, await planService.deleteProject(req.user!, String(req.params.id)));
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getTasks(req: Request, res: Response, next: NextFunction) {
   try {
     const ma_du_an = typeof req.query.ma_du_an === 'string' ? req.query.ma_du_an : undefined;

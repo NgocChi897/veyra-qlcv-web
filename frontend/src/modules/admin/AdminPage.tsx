@@ -531,10 +531,15 @@ export function AdminPage() {
           </div>
 
           <div className="bg-white/95 rounded-2xl border border-blue-100/80 p-5 shadow-sm space-y-4">
-            <h3 className="font-extrabold text-sm text-[#0C2B64] flex items-center gap-2">
-              <Tag className="w-4 h-4 text-[#0B3B8C]" />
-              <span>Danh mục Nhóm & Loại công việc (SLA chuẩn)</span>
-            </h3>
+            <div>
+              <h3 className="font-extrabold text-sm text-[#0C2B64] flex items-center gap-2">
+                <Tag className="w-4 h-4 text-[#0B3B8C]" />
+                <span>Danh mục Nhóm & Loại công việc (SLA chuẩn)</span>
+              </h3>
+              <div className="mt-2 rounded-xl bg-blue-50/80 border border-blue-200 px-3.5 py-2.5 text-xs text-[#0C2B64] leading-relaxed">
+                <strong>Hướng dẫn thao tác:</strong> <strong>Khung 1 (bên trái)</strong> dùng để tạo <em>Nhóm công việc lớn</em> (VD: Mã <code className="font-mono bg-white px-1 rounded">NCV-KN</code>, Tên <em>Chương trình khởi nghiệp</em>). <strong>Khung 2 (bên phải)</strong> dùng để thêm <em>Loại công việc chi tiết</em> (VD: Mã <code className="font-mono bg-white px-1 rounded">LCV-009</code>, chọn Nhóm cha, Tên loại và Giờ SLA chuẩn) — loại công việc mới sẽ tự hiển thị ở mục Tạo Phiếu & Tạo Công việc.
+              </div>
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <form
                 onSubmit={async (e) => {
@@ -552,13 +557,21 @@ export function AdminPage() {
                     pushToast(extractApiErrorMessage(err), 'error');
                   }
                 }}
-                className="flex flex-wrap gap-2 text-xs items-center bg-slate-50/70 p-3 rounded-xl border border-slate-100"
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs items-end bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80"
               >
-                <input required minLength={2} value={newGroupCode} onChange={(e) => setNewGroupCode(e.target.value)} placeholder="Mã nhóm (VD: NCV-DA)" className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold" />
-                <input required minLength={2} value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="Tên nhóm công việc..." className="flex-1 min-w-[140px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5" />
-                <button type="submit" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B3B8C] hover:bg-[#0C2B64] text-white font-bold">
-                  <Plus className="w-3.5 h-3.5" /> Thêm nhóm
-                </button>
+                <div className="sm:col-span-4">
+                  <label className="block font-bold text-slate-700 mb-1">Mã nhóm *</label>
+                  <input required minLength={2} value={newGroupCode} onChange={(e) => setNewGroupCode(e.target.value)} placeholder="VD: NCV-KN" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold" />
+                </div>
+                <div className="sm:col-span-5">
+                  <label className="block font-bold text-slate-700 mb-1">Tên nhóm công việc *</label>
+                  <input required minLength={2} value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="VD: Khởi nghiệp..." className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5" />
+                </div>
+                <div className="sm:col-span-3">
+                  <button type="submit" className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B3B8C] hover:bg-[#0C2B64] text-white font-bold">
+                    <Plus className="w-3.5 h-3.5" /> Thêm nhóm
+                  </button>
+                </div>
               </form>
 
               <form
@@ -579,17 +592,31 @@ export function AdminPage() {
                     pushToast(extractApiErrorMessage(err), 'error');
                   }
                 }}
-                className="flex flex-wrap gap-2 text-xs items-center bg-slate-50/70 p-3 rounded-xl border border-slate-100"
+                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs items-end bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/80"
               >
-                <input required minLength={2} value={newTypeCode} onChange={(e) => setNewTypeCode(e.target.value)} placeholder="Mã loại (VD: LCV-007)" className="w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold" />
-                <select required value={newTypeGroup} onChange={(e) => setNewTypeGroup(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium">
-                  {workGroups.map((g) => <option key={g.ma_nhom} value={g.ma_nhom}>{g.ten_nhom}</option>)}
-                </select>
-                <input required minLength={2} value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} placeholder="Tên loại công việc..." className="flex-1 min-w-[130px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5" />
-                <input type="number" min={1} max={2000} value={newTypeSla} onChange={(e) => setNewTypeSla(Number(e.target.value))} title="Định mức SLA (giờ)" className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center font-semibold" />
-                <button type="submit" className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold">
-                  <Plus className="w-3.5 h-3.5" /> Thêm loại
-                </button>
+                <div className="sm:col-span-3">
+                  <label className="block font-bold text-slate-700 mb-1">Mã loại *</label>
+                  <input required minLength={2} value={newTypeCode} onChange={(e) => setNewTypeCode(e.target.value)} placeholder="VD: LCV-007" className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold" />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block font-bold text-slate-700 mb-1">Thuộc nhóm *</label>
+                  <select required value={newTypeGroup} onChange={(e) => setNewTypeGroup(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-medium">
+                    {workGroups.map((g) => <option key={g.ma_nhom} value={g.ma_nhom}>{g.ten_nhom}</option>)}
+                  </select>
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block font-bold text-slate-700 mb-1">Tên loại việc *</label>
+                  <input required minLength={2} value={newTypeName} onChange={(e) => setNewTypeName(e.target.value)} placeholder="Tên loại..." className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5" />
+                </div>
+                <div className="sm:col-span-1">
+                  <label className="block font-bold text-slate-700 mb-1">SLA(h)</label>
+                  <input type="number" min={1} max={2000} value={newTypeSla} onChange={(e) => setNewTypeSla(Number(e.target.value))} title="Định mức SLA (giờ)" className="w-full rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 text-center font-semibold" />
+                </div>
+                <div className="sm:col-span-2">
+                  <button type="submit" className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold">
+                    <Plus className="w-3.5 h-3.5" /> Thêm loại
+                  </button>
+                </div>
               </form>
             </div>
 

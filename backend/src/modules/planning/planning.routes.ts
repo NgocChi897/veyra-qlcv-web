@@ -4,7 +4,7 @@ import { authJwt, rbacGuard } from '../../middlewares/authJwt';
 import { idempotencyGuard } from '../../middlewares/idempotency';
 import { validateBody } from '../../middlewares/validateSchema';
 import * as ctrl from './planning.controller';
-import { createDependencySchema, createProjectSchema, createTaskSchema } from './planning.schema';
+import { createDependencySchema, createProjectSchema, createTaskSchema, updateProjectSchema } from './planning.schema';
 
 export const planningRouter = Router();
 
@@ -21,6 +21,17 @@ planningRouter.post(
   idempotencyGuard,
   validateBody(createProjectSchema),
   ctrl.createProject
+);
+planningRouter.patch(
+  '/projects/:id',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
+  validateBody(updateProjectSchema),
+  ctrl.updateProject
+);
+planningRouter.delete(
+  '/projects/:id',
+  rbacGuard([VaiTroHeThong.ADMIN, VaiTroHeThong.LANH_DAO, VaiTroHeThong.DIEU_PHOI]),
+  ctrl.deleteProject
 );
 
 planningRouter.get(

@@ -128,6 +128,7 @@ export function CreateTaskModal(p: CreateTaskModalProps) {
 
 interface CreateProjectModalProps {
   open: boolean;
+  isEditing?: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
   tenDuAn: string;
@@ -148,7 +149,7 @@ export function CreateProjectModal(p: CreateProjectModalProps) {
         <div className="px-5 py-4 bg-gradient-to-r from-[#1658D8] to-[#0E43B3] text-white flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-sm">
             <FolderPlus className="w-4 h-4" />
-            <span>Tạo Dự án mới</span>
+            <span>{p.isEditing ? 'Cập nhật Thông tin Dự án' : 'Tạo Dự án mới'}</span>
           </div>
           <button type="button" onClick={p.onClose}><X className="w-4 h-4" /></button>
         </div>

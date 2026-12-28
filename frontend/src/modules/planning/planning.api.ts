@@ -47,6 +47,22 @@ export const planningApi = {
     await apiClient.post('/planning/projects', payload);
   },
 
+  async updateProject(
+    maDuAn: string,
+    payload: {
+      ten_du_an: string;
+      mo_ta: string | null;
+      ngay_bat_dau: string;
+      ngay_ket_thuc: string;
+    }
+  ): Promise<void> {
+    await apiClient.patch(`/planning/projects/${maDuAn}`, payload);
+  },
+
+  async deleteProject(maDuAn: string): Promise<void> {
+    await apiClient.delete(`/planning/projects/${maDuAn}`);
+  },
+
   async createTask(payload: {
     ma_du_an: string | null;
     ma_cong_viec_cha: string | null;

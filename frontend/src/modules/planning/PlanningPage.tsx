@@ -11,6 +11,7 @@ import {
   Hourglass,
   ListTree,
   MessageSquare,
+  Pencil,
   Plus,
   Search,
   ShieldCheck,
@@ -73,6 +74,7 @@ export function PlanningPage() {
   const [succId, setSuccId] = useState('');
   const [loaiQuanHe, setLoaiQuanHe] = useState<'FS' | 'SS' | 'FF'>('FS');
 
+  const [editingProjId, setEditingProjId] = useState<string | null>(null);
   const [tenDuAn, setTenDuAn] = useState('');
   const [moTaDuAn, setMoTaDuAn] = useState('');
   const [projStart, setProjStart] = useState(() => new Date().toISOString().slice(0, 10));
@@ -105,11 +107,42 @@ export function PlanningPage() {
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await planningApi.createProject({ ten_du_an: tenDuAn, mo_ta: moTaDuAn || null, ngay_bat_dau: projStart, ngay_ket_thuc: projEnd });
-      pushToast('Đã tạo dự án mới thành công', 'success');
+      if (editingProjId) {
+        await planningApi.updateProject(editingProjId, { ten_du_an: tenDuAn, mo_ta: moTaDuAn || null, ngay_bat_dau: projStart, ngay_ket_thuc: projEnd });
+        pushToast('Đã cập nhật dự án thành công', 'success');
+      } else {
+        await planningApi.createProject({ ten_du_an: tenDuAn, mo_ta: moTaDuAn || null, ngay_bat_dau: projStart, ngay_ket_thuc: projEnd });
+        pushToast('Đã tạo dự án mới thành công', 'success');
+      }
+      setEditingProjId(null);
       setTenDuAn('');
       setMoTaDuAn('');
       setShowProjModal(false);
+      void loadData();
+    } catch (err) {
+      pushToast(extractApiErrorMessage(err), 'error');
+    }
+  };
+
+  const handleOpenEditProject = () => {
+    const target = projects.find((p) => p.ma_du_an === filterProj);
+    if (!target) return;
+    setEditingProjId(target.ma_du_an);
+    setTenDuAn(target.ten_du_an);
+    setMoTaDuAn(target.mo_ta ?? '');
+    setProjStart(target.ngay_bat_dau.slice(0, 10));
+    setProjEnd(target.ngay_ket_thuc.slice(0, 10));
+    setShowProjModal(true);
+  };
+
+  const handleDeleteProject = async () => {
+    const target = projects.find((p) => p.ma_du_an === filterProj);
+    if (!target) return;
+    if (!window.confirm(`Xác nhận xóa dự án "${target.ten_du_an}" (${target.ma_du_an}) và các công việc thuộc dự án này?`)) return;
+    try {
+      await planningApi.deleteProject(target.ma_du_an);
+      pushToast(`Đã xóa dự án ${target.ten_du_an}`, 'info');
+      setFilterProj('ALL');
       void loadData();
     } catch (err) {
       pushToast(extractApiErrorMessage(err), 'error');
@@ -205,7 +238,16 @@ export function PlanningPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setShowProjModal(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs font-bold text-[#0C2B64] shadow-sm hover:bg-blue-50">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingProjId(null);
+              setTenDuAn('');
+              setMoTaDuAn('');
+              setShowProjModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs font-bold text-[#0C2B64] shadow-sm hover:bg-blue-50"
+          >
             <FolderPlus className="w-4 h-4 text-[#0B3B8C]" /> <span>Dự án mới</span>
           </button>
           <button type="button" onClick={() => setShowDepModal(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs font-bold text-[#0C2B64] shadow-sm hover:bg-blue-50">
@@ -226,6 +268,16 @@ export function PlanningPage() {
           <option value="ALL">Tất cả dự án</option>
           {projects.map((p) => <option key={p.ma_du_an} value={p.ma_du_an}>{p.ten_du_an}</option>)}
         </select>
+        {filterProj !== 'ALL' && (
+          <div className="inline-flex items-center gap-1">
+            <button type="button" onClick={handleOpenEditProject} title="Sửa dự án đang chọn" className="p-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-[#0B3B8C] hover:bg-blue-100">
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button type="button" onClick={() => void handleDeleteProject()} title="Xóa dự án đang chọn" className="p-1.5 rounded-lg border border-red-200 bg-red-50/70 text-red-600 hover:bg-red-100">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium">
           <option value="ALL">Tất cả trạng thái</option>
           <option value="MOI_TAO">Mới tạo</option>
@@ -351,7 +403,7 @@ export function PlanningPage() {
       </div>
 
       <CreateTaskModal open={showTaskModal} onClose={() => setShowTaskModal(false)} onSubmit={(e) => void handleCreateTask(e)} projects={projects} tasks={tasks} allTypes={allTypes} maDuAn={maDuAn} setMaDuAn={setMaDuAn} capDo={capDo} setCapDo={setCapDo} maCha={maCha} setMaCha={setMaCha} maLoai={maLoai} setMaLoai={setMaLoai} tenCongViec={tenCongViec} setTenCongViec={setTenCongViec} durationNgay={durationNgay} ngayBatDau={ngayBatDau} onStartOrDurationChange={handleStartOrDurationChange} deadline={deadline} setDeadline={setDeadline} gioDuKien={gioDuKien} setGioDuKien={setGioDuKien} uuTien={uuTien} setUuTien={setUuTien} moTaTask={moTaTask} setMoTaTask={setMoTaTask} />
-      <CreateProjectModal open={showProjModal} onClose={() => setShowProjModal(false)} onSubmit={(e) => void handleCreateProject(e)} tenDuAn={tenDuAn} setTenDuAn={setTenDuAn} projStart={projStart} setProjStart={setProjStart} projEnd={projEnd} setProjEnd={setProjEnd} moTaDuAn={moTaDuAn} setMoTaDuAn={setMoTaDuAn} />
+      <CreateProjectModal open={showProjModal} isEditing={Boolean(editingProjId)} onClose={() => { setShowProjModal(false); setEditingProjId(null); }} onSubmit={(e) => void handleCreateProject(e)} tenDuAn={tenDuAn} setTenDuAn={setTenDuAn} projStart={projStart} setProjStart={setProjStart} projEnd={projEnd} setProjEnd={setProjEnd} moTaDuAn={moTaDuAn} setMoTaDuAn={setMoTaDuAn} />
       <CreateDepModal open={showDepModal} onClose={() => setShowDepModal(false)} onSubmit={(e) => void handleCreateDep(e)} tasks={tasks} predId={predId} setPredId={setPredId} succId={succId} setSuccId={setSuccId} loaiQuanHe={loaiQuanHe} setLoaiQuanHe={setLoaiQuanHe} />
       {commentTask && <TaskCommentsModal task={commentTask} onClose={() => setCommentTask(null)} />}
     </div>
