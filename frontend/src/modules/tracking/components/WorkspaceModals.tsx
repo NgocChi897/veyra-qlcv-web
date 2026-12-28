@@ -119,10 +119,10 @@ interface ReviewModalProps {
 }
 
 interface ProgressLogEntry {
-  ma_nhat_ky: string;
+  ma_cap_nhat: string;
   phan_tram_moi: number;
-  gio_thuc_te_bo_sung: number;
-  mo_ta_ket_qua: string;
+  so_gio_thuc_te: number;
+  noi_dung_ket_qua: string;
   link_minh_chung?: string | null;
   thoi_gian_cap_nhat: string;
 }
@@ -170,7 +170,7 @@ export function ReviewTaskModal({ task, onClose, reviewNote, setReviewNote, onRe
           {latestLog && (
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
               <div className="font-bold text-slate-700">Báo cáo kết quả gần nhất:</div>
-              <p className="text-slate-600">{latestLog.mo_ta_ket_qua}</p>
+              <p className="text-slate-600">{latestLog.noi_dung_ket_qua}</p>
               {latestWithProof?.link_minh_chung && (
                 <a
                   href={resolveBackendAssetUrl(latestWithProof.link_minh_chung)}

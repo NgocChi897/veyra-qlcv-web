@@ -16,8 +16,8 @@ const COMMENT_INCLUDE = {
 } satisfies Prisma.BinhLuanCongViecInclude;
 
 export const trackingRepository = {
-  findProgressHistory(ma_cong_viec: string) {
-    return prisma.nhatKyTienDo.findMany({
+  async findProgressHistory(ma_cong_viec: string) {
+    const rows = await prisma.nhatKyTienDo.findMany({
       where: { ma_cong_viec },
       include: {
         nguoi_cap_nhat: { select: { ma_nguoi_dung: true, ho_ten: true } },
@@ -25,6 +25,25 @@ export const trackingRepository = {
       },
       orderBy: { thoi_gian_cap_nhat: 'desc' }
     });
+    if (rows.length === 0) return [];
+    const files = await prisma.tepDinhKem.findMany({
+      where: {
+        loai_doi_tuong: 'TIEN_DO',
+        ma_doi_tuong: { in: rows.map((r) => r.ma_cap_nhat) },
+        deleted_at: null
+      },
+      orderBy: { ma_tep: 'desc' }
+    });
+    const fileMap = new Map<string, string>();
+    for (const f of files) {
+      if (!fileMap.has(f.ma_doi_tuong)) {
+        fileMap.set(f.ma_doi_tuong, f.duong_dan_url);
+      }
+    }
+    return rows.map((r) => ({
+      ...r,
+      link_minh_chung: fileMap.get(r.ma_cap_nhat) ?? null
+    }));
   },
 
   findTaskComments(ma_cong_viec: string) {
