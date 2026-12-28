@@ -10,7 +10,11 @@ export interface SendMailPayload {
 
 export interface SendMailResult {
   delivered: boolean;
-  provider: 'SMTP' | 'CONSOLE_FALLBACK';
+  provider: 'SMTP' | 'WEBHOOK' | 'CONSOLE_FALLBACK';
+}
+
+export function isMailWebhookConfigured(): boolean {
+  return Boolean(env.MAIL_WEBHOOK_URL);
 }
 
 export function isSmtpConfigured(): boolean {
@@ -18,6 +22,28 @@ export function isSmtpConfigured(): boolean {
 }
 
 export async function sendMailAdapter(payload: SendMailPayload): Promise<SendMailResult> {
+  if (isMailWebhookConfigured()) {
+    try {
+      const res = await fetch(env.MAIL_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: payload.to,
+          subject: payload.subject,
+          text: payload.text,
+          html: payload.html,
+          secret: env.MAIL_WEBHOOK_SECRET || undefined
+        })
+      });
+      if (res.ok) {
+        return { delivered: true, provider: 'WEBHOOK' };
+      }
+      console.warn(`⚠️ Mail webhook trả về HTTP ${res.status}, chuyển sang fallback.`);
+    } catch (err) {
+      console.warn('⚠️ Mail webhook thất bại, chuyển sang fallback:', err);
+    }
+  }
+
   if (!isSmtpConfigured()) {
     console.info(
       `📧 [MAIL FALLBACK] To: ${payload.to} | Subject: ${payload.subject} | Body: ${payload.text}`

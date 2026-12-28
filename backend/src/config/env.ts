@@ -23,6 +23,8 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().optional().default('QLCV System <noreply@qlcv.vn>'),
+  MAIL_WEBHOOK_URL: z.string().optional().default(''),
+  MAIL_WEBHOOK_SECRET: z.string().optional().default(''),
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),

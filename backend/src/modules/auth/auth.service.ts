@@ -146,9 +146,11 @@ export async function logoutUser(rawRefreshToken: string | undefined) {
 }
 
 export async function requestPasswordResetOtp(email: string) {
-  const user = await prisma.nguoiDung.findFirst({ where: { email, deleted_at: null } });
+  const user = await prisma.nguoiDung.findFirst({
+    where: { email, deleted_at: null, trang_thai: TrangThaiTaiKhoan.HOAT_DONG }
+  });
   if (!user) {
-    return { message: 'Nếu email tồn tại, mã OTP khôi phục đã được tạo.' };
+    return { message: 'Nếu email tồn tại trong hệ thống, mã OTP khôi phục đã được gửi.' };
   }
   const otp = String(Math.floor(100000 + Math.random() * 900000));
   await prisma.phienDangNhap.create({
@@ -170,7 +172,7 @@ export async function requestPasswordResetOtp(email: string) {
   });
 
   return {
-    message: 'Đã tạo mã OTP khôi phục (có hiệu lực 10 phút).',
+    message: 'Nếu email tồn tại trong hệ thống, mã OTP khôi phục đã được gửi (hiệu lực 10 phút).',
     ...(env.NODE_ENV !== 'production' ? { devOtp: otp } : {})
   };
 }
