@@ -212,7 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => navigate('/profile')}
-              className="flex items-center gap-2.5 bg-white/90 hover:bg-blue-50 border border-blue-100 rounded-full pl-1.5 pr-3.5 py-1 shadow-sm transition-colors text-left"
+              className="flex items-center gap-2.5 bg-white/90 hover:bg-blue-50 border border-blue-100 rounded-full p-1 sm:pl-1.5 sm:pr-3.5 sm:py-1 shadow-sm transition-colors text-left"
               title="Hồ sơ cá nhân & Đổi mật khẩu"
             >
               <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-blue-800 text-white text-[11px] font-bold flex items-center justify-center">

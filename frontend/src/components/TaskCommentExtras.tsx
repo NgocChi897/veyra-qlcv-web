@@ -54,8 +54,8 @@ export function CommentActionsMenu({
 }: CommentActionsMenuProps) {
   return (
     <div
-      className={`absolute top-7 z-30 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs text-slate-700 ${
-        isMe ? 'right-0' : 'left-0'
+      className={`fixed inset-x-4 bottom-4 z-40 sm:inset-auto sm:absolute sm:top-7 sm:z-30 sm:w-52 bg-white rounded-2xl sm:rounded-xl shadow-2xl sm:shadow-xl border border-slate-200 py-2 sm:py-1.5 text-xs text-slate-700 ${
+        isMe ? 'sm:right-0' : 'sm:left-0'
       }`}
       onClick={(e) => e.stopPropagation()}
     >

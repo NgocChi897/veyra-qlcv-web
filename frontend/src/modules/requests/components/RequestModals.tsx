@@ -30,7 +30,7 @@ export function CreateRequestModal(p: CreateRequestModalProps) {
   if (!p.open) return null;
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
-      <form onSubmit={p.onSubmit} className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-blue-100 overflow-hidden">
+      <form onSubmit={p.onSubmit} className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-blue-100">
         <div className="px-6 py-4 bg-gradient-to-r from-[#1658D8] to-[#0E43B3] text-white flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-base"><Plus className="w-5 h-5" /> <span>Tạo Phiếu Yêu cầu mới</span></div>
           <button type="button" onClick={p.onClose}><X className="w-5 h-5" /></button>
@@ -113,7 +113,7 @@ export function IntakeRequestModal(p: IntakeModalProps) {
   if (!p.target) return null;
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-blue-100 overflow-hidden">
+      <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-blue-100">
         <div className="px-6 py-4 bg-gradient-to-r from-[#1658D8] to-[#0E43B3] text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5 font-bold text-base"><ShieldCheck className="w-5 h-5" /> <span>Thẩm định yêu cầu</span></div>
           <button type="button" onClick={p.onClose} className="p-1 rounded-lg hover:bg-white/15"><X className="w-5 h-5" /></button>

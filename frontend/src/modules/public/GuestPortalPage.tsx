@@ -224,7 +224,7 @@ export function GuestPortalPage() {
         </div>
 
         {/* Mobile Nav (Synced with Desktop) */}
-        <div className="md:hidden border-t border-slate-100 px-3 py-2 flex gap-1.5 overflow-x-auto bg-white">
+        <div className="md:hidden border-t border-slate-100 px-3 py-2 grid grid-cols-2 gap-1.5 bg-white">
           {[
             { id: 'home', label: 'Trang chủ', icon: Home },
             { id: 'portal', label: 'Gửi & Tra cứu', icon: Send },
@@ -237,13 +237,13 @@ export function GuestPortalPage() {
                 key={nav.id}
                 type="button"
                 onClick={() => setSection(nav.id as PortalSection)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
                   section === nav.id
                     ? 'bg-[#0B3B8C] text-white shadow-sm'
                     : 'bg-blue-50/70 text-[#0C2B64]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{nav.label}</span>
               </button>
             );

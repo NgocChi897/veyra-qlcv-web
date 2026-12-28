@@ -439,7 +439,7 @@ export function AdminPage() {
                     pushToast(extractApiErrorMessage(err), 'error');
                   }
                 }}
-                className="flex gap-2 text-xs"
+                className="flex flex-col sm:flex-row gap-2 text-xs"
               >
                 <input
                   required
@@ -447,7 +447,7 @@ export function AdminPage() {
                   value={newDeptCode}
                   onChange={(e) => setNewDeptCode(e.target.value)}
                   placeholder="Mã (VD: PB-KT)"
-                  className="w-28 rounded-xl border border-slate-200 px-2.5 py-1.5 uppercase font-semibold"
+                  className="w-full sm:w-28 rounded-xl border border-slate-200 px-2.5 py-1.5 uppercase font-semibold"
                 />
                 <input
                   required
@@ -455,11 +455,11 @@ export function AdminPage() {
                   value={newDeptName}
                   onChange={(e) => setNewDeptName(e.target.value)}
                   placeholder="Tên phòng ban mới..."
-                  className="flex-1 rounded-xl border border-slate-200 px-2.5 py-1.5"
+                  className="flex-1 min-w-0 rounded-xl border border-slate-200 px-2.5 py-1.5"
                 />
                 <button
                   type="submit"
-                  className="px-3 py-1.5 rounded-xl bg-[#0B3B8C] hover:bg-[#0C2B64] text-white font-bold inline-flex items-center gap-1 shrink-0"
+                  className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-[#0B3B8C] hover:bg-[#0C2B64] text-white font-bold inline-flex items-center gap-1 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" /> Thêm
                 </button>
