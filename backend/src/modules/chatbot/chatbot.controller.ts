@@ -37,10 +37,7 @@ export const chatbotController = {
   },
 
   async getBadge(req: Request, res: Response) {
-    const data = await chatbotService.getBadge(
-      req.user!.ma_nguoi_dung,
-      req.user!.vai_tro_he_thong as ChatbotRole
-    );
+    const data = await chatbotService.getBadge(req.user!.ma_nguoi_dung);
     return sendSuccess(res, data);
   }
 };

@@ -64,7 +64,22 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     socket.on('task:comment', () => setLastEventTick((t) => t + 1));
     socket.on('dashboard:updated', () => setLastEventTick((t) => t + 1));
 
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshNotifications();
+      }
+    }, 45000);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshNotifications();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+
     return () => {
+      window.clearInterval(pollTimer);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
       socket.disconnect();
     };
   }, [authLoading, token, user, refreshNotifications, pushToast]);

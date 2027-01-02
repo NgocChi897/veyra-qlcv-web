@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Bell,
+  CheckCheck,
   ChevronRight,
   Clock,
   ClipboardList,
   FolderKanban,
+  MessageSquare,
   Minus,
   Send,
   ShieldAlert,
@@ -12,6 +15,7 @@ import {
   UserCheck,
   X
 } from 'lucide-react';
+import { useSocket } from '../../app/SocketContext';
 import { chatbotApi, ChatbotItem, ChatbotLink } from './chatbot.api';
 
 interface ChatMessage {
@@ -50,16 +54,13 @@ function pickChipIcon(label: string) {
 
 export function ChatbotWidget({ mode = 'internal', userRole, userName }: ChatbotWidgetProps) {
   const navigate = useNavigate();
+  const { notifications, unreadCount, markRead, markAllRead } = useSocket();
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [activeTab, setActiveTab] = useState<'chat' | 'notifications'>('chat');
   const [showPromo, setShowPromo] = useState(true);
   const [promoIdx, setPromoIdx] = useState(0);
-  const [badgeCount, setBadgeCount] = useState<number>(() => {
-    if (mode === 'public') {
-      return sessionStorage.getItem('veyra_portal_bot_seen') === '1' ? 0 : 1;
-    }
-    return 0;
-  });
+  const badgeCount = unreadCount;
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -83,28 +84,19 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
     setSuggestions(getDefaultSuggestions(mode, userRole));
   }, [mode, userRole]);
 
-  useEffect(() => {
-    if (mode !== 'internal') return;
-    let active = true;
-    void chatbotApi
-      .getBadge()
-      .then((res) => {
-        if (active) setBadgeCount(res.count);
-      })
-      .catch(() => {
-        // Giữ nguyên badgeCount = 0 nếu chưa lấy được
-      });
-    return () => {
-      active = false;
-    };
-  }, [mode, userRole]);
-
   const handleOpenChat = () => {
     setOpen(true);
     setMinimized(false);
-    if (mode === 'public') {
-      sessionStorage.setItem('veyra_portal_bot_seen', '1');
-      setBadgeCount(0);
+    if (mode === 'internal' && unreadCount > 0) {
+      setActiveTab('notifications');
+      void markAllRead();
+    }
+  };
+
+  const handleSelectTab = (tab: 'chat' | 'notifications') => {
+    setActiveTab(tab);
+    if (tab === 'notifications' && unreadCount > 0) {
+      void markAllRead();
     }
   };
 
@@ -271,8 +263,101 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
             </div>
           </div>
 
-          {/* Khu vực hội thoại */}
-          <div ref={listRef} className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#F8FAFC]">
+          {/* Thanh chuyển tab Hội thoại & Thông báo gần đây (chỉ nội bộ) */}
+          {mode === 'internal' && (
+            <div className="flex border-b border-slate-200 bg-white shrink-0">
+              <button
+                type="button"
+                onClick={() => handleSelectTab('chat')}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold border-b-2 transition-colors ${
+                  activeTab === 'chat'
+                    ? 'border-[#059669] text-[#047857] bg-emerald-50/50'
+                    : 'border-transparent text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Hội thoại</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectTab('notifications')}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-bold border-b-2 transition-colors ${
+                  activeTab === 'notifications'
+                    ? 'border-[#059669] text-[#047857] bg-emerald-50/50'
+                    : 'border-transparent text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                <Bell className="w-3.5 h-3.5" />
+                <span>Thông báo gần đây</span>
+                {unreadCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-red-600 text-white text-[10px] font-extrabold">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Khu vực Thông báo gần đây */}
+          {mode === 'internal' && activeTab === 'notifications' ? (
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#F8FAFC]">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  Cập nhật liên quan đến bạn
+                </span>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void markAllRead()}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] hover:text-[#047857]"
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" />
+                    <span>Đánh dấu đã đọc</span>
+                  </button>
+                )}
+              </div>
+
+              {notifications.length === 0 ? (
+                <div className="rounded-xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">
+                  Chưa có thông báo mới nào liên quan đến tài khoản của bạn.
+                </div>
+              ) : (
+                notifications.slice(0, 20).map((n) => (
+                  <button
+                    key={n.ma_thong_bao}
+                    type="button"
+                    onClick={() => {
+                      if (!n.da_doc) void markRead(n.ma_thong_bao);
+                      if (n.duong_dan_dich) {
+                        navigate(n.duong_dan_dich);
+                        if (window.innerWidth < 640) setMinimized(true);
+                      }
+                    }}
+                    className={`w-full text-left rounded-xl border p-2.5 transition-colors flex items-start justify-between gap-2 ${
+                      !n.da_doc
+                        ? 'bg-emerald-50/70 border-emerald-200 hover:bg-emerald-100/70'
+                        : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        {!n.da_doc && <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />}
+                        <span className="text-xs font-bold text-slate-800 line-clamp-1">{n.tieu_de}</span>
+                      </div>
+                      <p className="text-[11.5px] text-slate-600 line-clamp-2 leading-snug">{n.noi_dung}</p>
+                      <div className="text-[10px] text-slate-400">
+                        {new Date(n.ngay_gui).toLocaleString('vi-VN')}
+                      </div>
+                    </div>
+                    {n.duong_dan_dich && <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />}
+                  </button>
+                ))
+              )}
+            </div>
+          ) : (
+            <>
+              {/* Khu vực hội thoại */}
+              <div ref={listRef} className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#F8FAFC]">
             {/* Lời chào mặc định + Quick Chips */}
             <div className="flex items-start gap-2">
               <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 p-0.5 flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
@@ -424,6 +509,8 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
               </button>
             </div>
           </form>
+            </>
+          )}
         </div>
       )}
     </>
