@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Bot,
   ChevronRight,
   Clock,
   ClipboardList,
   FolderKanban,
-  MessageSquare,
   Minus,
   Send,
   ShieldAlert,
+  Sparkles,
   UserCheck,
   X
 } from 'lucide-react';
@@ -53,6 +52,8 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [showPromo, setShowPromo] = useState(true);
+  const [promoIdx, setPromoIdx] = useState(0);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -61,9 +62,28 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  const promoMessages =
+    mode === 'public' || userRole === 'NGUOI_YEU_CAU'
+      ? [
+          'Tra cứu mã YC-... & SLA chỉ 1 chạm!',
+          'Hỏi Trợ lý VEYRA — Hỗ trợ ngay 24/7!'
+        ]
+      : [
+          'Xem tiến độ, việc quá hạn? Hỏi VEYRA ngay!',
+          'Trợ lý ảo VEYRA — Tra cứu dữ liệu thật 24/7!'
+        ];
+
   useEffect(() => {
     setSuggestions(getDefaultSuggestions(mode, userRole));
   }, [mode, userRole]);
+
+  useEffect(() => {
+    if (open && !minimized) return;
+    const timer = window.setInterval(() => {
+      setPromoIdx((prev) => (prev + 1) % promoMessages.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [open, minimized, promoMessages.length]);
 
   useEffect(() => {
     if (open && !minimized && listRef.current) {
@@ -139,22 +159,50 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
 
   return (
     <>
-      {/* Nút tròn nổi góc dưới bên phải */}
+      {/* Nút tròn nổi mascot VEYRA + Bong bóng kêu gọi gây chú ý */}
       {(!open || minimized) && (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true);
-            setMinimized(false);
-          }}
-          aria-label="Mở Trợ lý ảo VEYRA"
-          className="fixed bottom-4 right-4 z-40 w-14 h-14 rounded-full bg-gradient-to-br from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white shadow-lg shadow-emerald-700/30 flex items-center justify-center transition-transform hover:scale-105"
-        >
-          <MessageSquare className="w-6 h-6" />
-          <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center justify-center border-2 border-white">
-            1
-          </span>
-        </button>
+        <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2.5">
+          {showPromo && (
+            <div className="hidden sm:flex items-center gap-2 bg-white border-2 border-emerald-400 text-[#065F46] pl-3.5 pr-2 py-2 rounded-2xl shadow-lg shadow-emerald-600/15 animate-bounce [animation-duration:2.8s]">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(true);
+                  setMinimized(false);
+                }}
+                className="flex items-center gap-1.5 text-xs font-extrabold whitespace-nowrap hover:text-[#047857]"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span>{promoMessages[promoIdx]}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPromo(false)}
+                aria-label="Ẩn gợi ý"
+                className="p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              setMinimized(false);
+            }}
+            aria-label="Mở Trợ lý ảo VEYRA"
+            className="relative w-20 h-20 flex items-center justify-center transition-transform duration-300 hover:scale-110 active:scale-95 focus:outline-none group"
+          >
+            <span className="absolute inset-2 rounded-full bg-emerald-400/35 animate-ping [animation-duration:2.4s]" />
+            <img
+              src="/veyra-bot-icon.png"
+              alt="VEYRA Trợ lý ảo"
+              className="relative w-20 h-20 object-contain drop-shadow-[0_6px_14px_rgba(5,150,105,0.4)] animate-bounce [animation-duration:3.2s]"
+            />
+          </button>
+        </div>
       )}
 
       {/* Cửa sổ hội thoại Chatbot */}
@@ -163,8 +211,8 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
           {/* Header xanh lá đậm theo mẫu VEYRA */}
           <div className="bg-gradient-to-r from-[#047857] to-[#059669] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-full bg-white text-[#047857] flex items-center justify-center shadow-sm shrink-0">
-                <Bot className="w-6 h-6" />
+              <div className="w-11 h-11 rounded-full bg-white/95 p-0.5 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+                <img src="/veyra-bot-icon.png" alt="VEYRA Bot" className="w-full h-full object-contain" />
               </div>
               <div className="min-w-0">
                 <div className="font-bold text-sm leading-tight truncate">VEYRA – Trợ lý ảo thông minh</div>
@@ -198,8 +246,8 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
           <div ref={listRef} className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#F8FAFC]">
             {/* Lời chào mặc định + Quick Chips */}
             <div className="flex items-start gap-2">
-              <div className="w-8 h-8 rounded-full bg-emerald-100 text-[#047857] flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 p-0.5 flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
+                <img src="/veyra-bot-icon.png" alt="VEYRA" className="w-full h-full object-contain" />
               </div>
               <div className="flex-1 space-y-2.5">
                 <div className="bg-[#EEF6FF] border border-blue-100 text-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs leading-relaxed shadow-sm">
@@ -244,8 +292,8 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
                 </div>
               ) : (
                 <div key={msg.id} className="flex items-start gap-2">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-[#047857] flex items-center justify-center shrink-0 mt-0.5">
-                    <Bot className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 p-0.5 flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
+                    <img src="/veyra-bot-icon.png" alt="VEYRA" className="w-full h-full object-contain" />
                   </div>
                   <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 space-y-2 shadow-sm">
                     <div className="leading-relaxed whitespace-pre-line">{msg.text}</div>
@@ -307,8 +355,8 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
 
             {loading && (
               <div className="flex items-center gap-2 text-xs text-slate-500">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 text-[#047857] flex items-center justify-center shrink-0">
-                  <Bot className="w-4 h-4 animate-pulse" />
+                <div className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 p-0.5 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="/veyra-bot-icon.png" alt="VEYRA" className="w-full h-full object-contain animate-pulse" />
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-2">Đang tra cứu dữ liệu...</div>
               </div>
