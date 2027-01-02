@@ -17,6 +17,7 @@ import { GuestGuideTab } from './components/GuestGuideTab';
 import { GuestHomeTab } from './components/GuestHomeTab';
 import { GuestRequestPortalTab } from './components/GuestRequestPortalTab';
 import { publicApi, PublicTrackingResult } from './public.api';
+import { ChatbotWidget } from '../chatbot/ChatbotWidget';
 
 const RECENT_TICKETS_KEY = 'qlcv_guest_recent_tickets';
 
@@ -313,6 +314,7 @@ export function GuestPortalPage() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
+      <ChatbotWidget mode="public" userRole={user?.vai_tro_he_thong ?? 'KHACH'} userName={user?.ho_ten ?? 'Khách'} />
     </div>
   );
 }

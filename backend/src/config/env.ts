@@ -30,7 +30,14 @@ const envSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   SUPABASE_URL: z.string().optional().default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
-  SUPABASE_BUCKET: z.string().optional().default('veyra-files')
+  SUPABASE_BUCKET: z.string().optional().default('veyra-files'),
+  CHATBOT_PROVIDER: z.enum(['auto', 'gemini', 'openai_compat', 'fallback']).default('auto'),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().optional().default('gemini-2.0-flash'),
+  LLM_BASE_URL: z.string().optional().default('https://api.deepseek.com/v1'),
+  LLM_API_KEY: z.string().optional().default(''),
+  LLM_MODEL: z.string().optional().default('deepseek-chat'),
+  CHATBOT_TIMEOUT_MS: z.coerce.number().int().positive().default(8000)
 });
 const parsed = envSchema.safeParse(process.env);
 

@@ -204,6 +204,7 @@ model NguoiDung {
   thong_baos             ThongBao[]
   nhat_ky_he_thongs      NhatKyHeThong[]
   binh_luans             BinhLuanCongViec[]
+  lich_su_chatbots       LichSuChatbot[]
 
   @@index([ma_phong_ban])
   @@index([vai_tro_he_thong])
@@ -590,4 +591,20 @@ model NhatKyHeThong {
   @@index([bang_tac_dong, ma_ban_ghi])
   @@index([thoi_gian])
   @@map("nhat_ky_he_thong")
+}
+
+model LichSuChatbot {
+  ma_lich_su     String   @id @db.VarChar(40)
+  ma_nguoi_dung  String?  @db.VarChar(30)
+  vai_tro        String   @default("KHACH") @db.VarChar(30)
+  cau_hoi        String   @db.Text
+  cau_tra_loi    String   @db.Text
+  che_do         String   @default("FALLBACK") @db.VarChar(20)
+  cong_cu_da_goi String?  @db.VarChar(80)
+  created_at     DateTime @default(now())
+
+  nguoi_dung NguoiDung? @relation(fields: [ma_nguoi_dung], references: [ma_nguoi_dung])
+
+  @@index([ma_nguoi_dung, created_at])
+  @@map("lich_su_chatbot")
 }

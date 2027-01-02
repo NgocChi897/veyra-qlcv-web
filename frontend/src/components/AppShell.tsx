@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../app/AuthContext';
 import { useSocket } from '../app/SocketContext';
 import { AdminFooter } from './AdminFooter';
+import { ChatbotWidget } from '../modules/chatbot/ChatbotWidget';
 
 interface NavItem {
   to: string;
@@ -332,6 +333,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 p-4 lg:p-6 pb-8">{children}</main>
         <AdminFooter />
       </div>
+      <ChatbotWidget mode="internal" userRole={user?.vai_tro_he_thong} userName={user?.ho_ten} />
     </div>
   );
 }

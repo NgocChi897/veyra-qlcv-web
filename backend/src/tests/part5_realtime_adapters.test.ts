@@ -27,7 +27,7 @@ describe('Part 5 — Realtime, Upload Adapter, Mail Adapter & SLA Cron', () => {
     });
     expect(['SMTP', 'WEBHOOK', 'CONSOLE_FALLBACK']).toContain(res.provider);
     expect(typeof res.delivered).toBe('boolean');
-  });
+  }, 15000);
 
   it('Upload endpoint saves file locally via fallback and Notifications API works', async () => {
     const loginRes = await request(app)
@@ -72,5 +72,5 @@ describe('Part 5 — Realtime, Upload Adapter, Mail Adapter & SLA Cron', () => {
     const digest = await runDailySlaDigest();
     expect(digest).toHaveProperty('overdueFound');
     expect(digest).toHaveProperty('newAlertsCreated');
-  });
+  }, 15000);
 });

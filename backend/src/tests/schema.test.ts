@@ -21,11 +21,12 @@ describe('Phần 2 - Kiểm thử cấu trúc Database 17 bảng (Prisma Schema 
       'TepDinhKem',
       'ThongBao',
       'NhatKyHeThong',
-      'BinhLuanCongViec'
+      'BinhLuanCongViec',
+      'LichSuChatbot'
     ];
 
     const modelNames = Prisma.dmmf.datamodel.models.map((m) => m.name);
-    expect(modelNames.length).toBe(18);
+    expect(modelNames.length).toBe(19);
     for (const expected of expectedModels) {
       expect(modelNames).toContain(expected);
     }

@@ -15,6 +15,7 @@ import {
   uploadsRouter
 } from './modules/notifications/notifications.routes';
 import { publicRouter } from './modules/public/public.routes';
+import { chatbotRouter } from './modules/chatbot/chatbot.routes';
 import { planningRouter } from './modules/planning/planning.routes';
 import { reportsRouter } from './modules/reports/reports.routes';
 import { requestsRouter } from './modules/requests/requests.routes';
@@ -80,6 +81,7 @@ export function createApp() {
   app.use('/api/v1/notifications', notificationsRouter);
   app.use('/api/v1/uploads', uploadsRouter);
   app.use('/api/v1/public', publicRouter);
+  app.use('/api/v1/chatbot', chatbotRouter);
 
   // 5. Bắt lỗi 404 & Lỗi tập trung
   app.use(notFoundHandler);
