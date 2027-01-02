@@ -18,3 +18,4 @@ chatbotRouter.post('/public-ask', publicChatLimiter, validateBody(askChatbotSche
 chatbotRouter.post('/ask', authJwt, validateBody(askChatbotSchema), chatbotController.askInternal);
 chatbotRouter.get('/suggestions', authJwt, chatbotController.getSuggestions);
 chatbotRouter.get('/history', authJwt, chatbotController.getHistory);
+chatbotRouter.get('/badge', authJwt, chatbotController.getBadge);

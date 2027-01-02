@@ -245,5 +245,55 @@ export const chatbotRepository = {
         created_at: true
       }
     });
+  },
+
+  async countActionableForBadge(userId: string, role: string): Promise<{ count: number; reason: string }> {
+    const now = new Date();
+    const soon = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+
+    if (role === 'ADMIN' || role === 'LANH_DAO' || role === 'DIEU_PHOI') {
+      const [pendingReq, openSla] = await Promise.all([
+        prisma.yeuCauCongViec.count({
+          where: { deleted_at: null, trang_thai: 'CHO_TIEP_NHAN' }
+        }),
+        prisma.vanDeDieuPhoi.count({
+          where: { deleted_at: null, trang_thai: { in: ['MOI_GHI_NHAN', 'DANG_KHAC_PHUC'] } }
+        })
+      ]);
+      return {
+        count: pendingReq + openSla,
+        reason: `${pendingReq} phiếu chờ duyệt, ${openSla} sự cố SLA đang mở`
+      };
+    }
+
+    if (role === 'THUC_THI') {
+      const myCount = await prisma.phanCong.count({
+        where: {
+          ma_nguoi_dung: userId,
+          deleted_at: null,
+          cong_viec: { deleted_at: null, trang_thai: { notIn: ['HOAN_THANH', 'DA_HUY'] } },
+          OR: [
+            { trang_thai_nhan_viec: 'CHO_XAC_NHAN' },
+            { trang_thai_nhan_viec: 'DA_NHAN_VIEC', cong_viec: { deadline: { lte: soon } } }
+          ]
+        }
+      });
+      return {
+        count: myCount,
+        reason: `${myCount} việc chờ nhận hoặc sắp/đã quá hạn`
+      };
+    }
+
+    const reqCount = await prisma.yeuCauCongViec.count({
+      where: {
+        ma_nguoi_yeu_cau: userId,
+        deleted_at: null,
+        trang_thai: { in: ['CAN_BO_SUNG', 'DA_TIEP_NHAN', 'DANG_TRIEN_KHAI'] }
+      }
+    });
+    return {
+      count: reqCount,
+      reason: `${reqCount} phiếu yêu cầu đang được xử lý`
+    };
   }
 };

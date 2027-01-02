@@ -54,6 +54,12 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
   const [minimized, setMinimized] = useState(false);
   const [showPromo, setShowPromo] = useState(true);
   const [promoIdx, setPromoIdx] = useState(0);
+  const [badgeCount, setBadgeCount] = useState<number>(() => {
+    if (mode === 'public') {
+      return sessionStorage.getItem('veyra_portal_bot_seen') === '1' ? 0 : 1;
+    }
+    return 0;
+  });
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -76,6 +82,31 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
   useEffect(() => {
     setSuggestions(getDefaultSuggestions(mode, userRole));
   }, [mode, userRole]);
+
+  useEffect(() => {
+    if (mode !== 'internal') return;
+    let active = true;
+    void chatbotApi
+      .getBadge()
+      .then((res) => {
+        if (active) setBadgeCount(res.count);
+      })
+      .catch(() => {
+        // Giữ nguyên badgeCount = 0 nếu chưa lấy được
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, userRole]);
+
+  const handleOpenChat = () => {
+    setOpen(true);
+    setMinimized(false);
+    if (mode === 'public') {
+      sessionStorage.setItem('veyra_portal_bot_seen', '1');
+      setBadgeCount(0);
+    }
+  };
 
   useEffect(() => {
     if (open && !minimized) return;
@@ -159,17 +190,14 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
 
   return (
     <>
-      {/* Nút tròn nổi mascot VEYRA + Bong bóng kêu gọi gây chú ý */}
+      {/* Nút tròn nổi mascot VEYRA + Bong bóng kêu gọi + Badge thông báo động */}
       {(!open || minimized) && (
         <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2.5">
           {showPromo && (
             <div className="hidden sm:flex items-center gap-2 bg-white border-2 border-emerald-400 text-[#065F46] pl-3.5 pr-2 py-2 rounded-2xl shadow-lg shadow-emerald-600/15 animate-bounce [animation-duration:2.8s]">
               <button
                 type="button"
-                onClick={() => {
-                  setOpen(true);
-                  setMinimized(false);
-                }}
+                onClick={handleOpenChat}
                 className="flex items-center gap-1.5 text-xs font-extrabold whitespace-nowrap hover:text-[#047857]"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
@@ -188,19 +216,20 @@ export function ChatbotWidget({ mode = 'internal', userRole, userName }: Chatbot
 
           <button
             type="button"
-            onClick={() => {
-              setOpen(true);
-              setMinimized(false);
-            }}
+            onClick={handleOpenChat}
             aria-label="Mở Trợ lý ảo VEYRA"
-            className="relative w-20 h-20 flex items-center justify-center transition-transform duration-300 hover:scale-110 active:scale-95 focus:outline-none group"
+            className="relative w-16 h-16 rounded-full shadow-[0_6px_18px_rgba(5,150,105,0.45)] transition-transform duration-300 hover:scale-110 active:scale-95 focus:outline-none animate-bounce [animation-duration:3.2s]"
           >
-            <span className="absolute inset-2 rounded-full bg-emerald-400/35 animate-ping [animation-duration:2.4s]" />
             <img
               src="/veyra-bot-icon.png"
               alt="VEYRA Trợ lý ảo"
-              className="relative w-20 h-20 object-contain drop-shadow-[0_6px_14px_rgba(5,150,105,0.4)] animate-bounce [animation-duration:3.2s]"
+              className="w-16 h-16 rounded-full object-cover"
             />
+            {badgeCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[22px] h-[22px] px-1 rounded-full bg-red-600 text-white text-[11px] font-extrabold flex items-center justify-center border-2 border-white shadow-md animate-pulse">
+                {badgeCount > 99 ? '99+' : badgeCount}
+              </span>
+            )}
           </button>
         </div>
       )}

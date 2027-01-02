@@ -35,5 +35,10 @@ export const chatbotApi = {
   async getSuggestions(): Promise<{ vai_tro: string; suggestions: string[] }> {
     const res = await apiClient.get<{ data: { vai_tro: string; suggestions: string[] } }>('/chatbot/suggestions');
     return res.data.data;
+  },
+
+  async getBadge(): Promise<{ count: number; reason: string }> {
+    const res = await apiClient.get<{ data: { count: number; reason: string } }>('/chatbot/badge');
+    return res.data.data;
   }
 };

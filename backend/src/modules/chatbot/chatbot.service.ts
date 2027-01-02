@@ -214,5 +214,9 @@ export const chatbotService = {
 
   async getHistory(userId: string) {
     return chatbotRepository.getRecentHistory(userId, 20);
+  },
+
+  async getBadge(userId: string, role: ChatbotRole) {
+    return chatbotRepository.countActionableForBadge(userId, role);
   }
 };

@@ -34,6 +34,14 @@ export const chatbotController = {
   async getHistory(req: Request, res: Response) {
     const rows = await chatbotRepositorySafeHistory(req.user!.ma_nguoi_dung);
     return sendSuccess(res, rows);
+  },
+
+  async getBadge(req: Request, res: Response) {
+    const data = await chatbotService.getBadge(
+      req.user!.ma_nguoi_dung,
+      req.user!.vai_tro_he_thong as ChatbotRole
+    );
+    return sendSuccess(res, data);
   }
 };
 
